@@ -1,0 +1,66 @@
+{% extends "base/base.html" %}
+
+{% block title %}Floors Management{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="font-semibold text-gray-900">Floors Management</h1>
+            <p class="text-gray-600">Manage your hotel floors and tables</p>
+        </div>
+    </div>
+
+    {% if floors %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for floor in floors %}
+                <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-900">{{ floor.name }}</h2>
+                            {% if floor.description %}
+                                <p class="text-sm text-gray-600 mt-1">{{ floor.description }}</p>
+                            {% endif %}
+                        </div>
+                        <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
+                            {% if floor.is_active %}Active{% else %}Inactive{% endif %}
+                        </span>
+                    </div>
+
+                    <div class="space-y-2 mb-4">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Total Tables:</span>
+                            <span class="font-semibold text-gray-900">{{ floor.table_count }}</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Occupied:</span>
+                            <span class="font-semibold text-red-600">{{ floor.occupied_tables }}</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Available:</span>
+                            <span class="font-semibold text-green-600">{{ floor.active_tables }}</span>
+                        </div>
+                    </div>
+
+                    <div class="border-t pt-4">
+                        <a href="{% url 'floor_detail' floor.pk %}" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded transition">
+                            View Floor Details
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded">
+            <p class="text-yellow-800">No floors found. Please create floors from the admin panel.</p>
+        </div>
+    {% endif %}
+
+    <div class="mt-8 bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
+        <h3 class="font-semibold text-blue-900 mb-2">Need to manage floors and tables?</h3>
+        <a href="{% url 'admin:index' %}" class="text-blue-600 hover:text-blue-800 font-medium">
+            Go to Admin Panel →
+        </a>
+    </div>
+</div>
+{% endblock %}

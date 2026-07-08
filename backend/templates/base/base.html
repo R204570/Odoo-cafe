@@ -1,0 +1,128 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CAFE POS System{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        .navbar-modern {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        .card-modern {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+        }
+        .card-modern:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+        }
+        .message-box {
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border-left: 4px solid;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation Bar - Only for Authenticated Users -->
+    {% if user.is_authenticated %}
+        <!-- Modern Navigation Bar -->
+        <nav class="navbar-modern sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-16">
+                    <div class="flex items-center space-x-3">
+                        <span class="text-2xl">☕</span>
+                        <h1 class="text-2xl font-bold text-white">CAFE POS</h1>
+                    </div>
+                    <div class="flex items-center space-x-1">
+                        <!-- Kitchen Staff - Only Kitchen Display -->
+                        {% if user.role == 'kitchen' %}
+                            <a href="{% url 'kitchen_display' %}" class="px-3 py-2 text-red-300 hover:bg-red-400/20 rounded-lg transition duration-200 font-semibold flex items-center space-x-1">
+                                <i class="fas fa-fire"></i> <span>Kitchen</span>
+                            </a>
+                        <!-- Regular Staff & Admin -->
+                        {% else %}
+                            <a href="{% url 'dashboard' %}" class="px-3 py-2 text-white hover:bg-white/20 rounded-lg transition duration-200 flex items-center space-x-1">
+                                <i class="fas fa-home"></i> <span>Dashboard</span>
+                            </a>
+                            <a href="{% url 'orders' %}" class="px-3 py-2 text-white hover:bg-white/20 rounded-lg transition duration-200 flex items-center space-x-1">
+                                <i class="fas fa-list"></i> <span>Orders</span>
+                            </a>
+                            {% if not user.is_staff %}
+                                <a href="{% url 'order_management' %}" class="px-3 py-2 text-white hover:bg-white/20 rounded-lg transition duration-200 flex items-center space-x-1">
+                                    <i class="fas fa-tasks"></i> <span>Order Management</span>
+                                </a>
+                            {% else %}
+                                <a href="{% url 'products' %}" class="px-3 py-2 text-white hover:bg-white/20 rounded-lg transition duration-200 flex items-center space-x-1">
+                                    <i class="fas fa-box"></i> <span>Products</span>
+                                </a>
+                            {% endif %}
+                            {% if user.is_staff %}
+                                <div class="border-l border-white/30 mx-2"></div>
+                                <a href="{% url 'users' %}" class="px-3 py-2 text-white hover:bg-white/20 rounded-lg transition duration-200 flex items-center space-x-1">
+                                    <i class="fas fa-users"></i> <span>Users</span>
+                                </a>
+                                <a href="{% url 'order_management' %}" class="px-3 py-2 text-yellow-300 hover:bg-yellow-400/20 rounded-lg transition duration-200 font-semibold flex items-center space-x-1">
+                                    <i class="fas fa-tasks"></i> <span>Orders</span>
+                                </a>
+                                <a href="{% url 'kitchen_display' %}" class="px-3 py-2 text-red-300 hover:bg-red-400/20 rounded-lg transition duration-200 font-semibold flex items-center space-x-1">
+                                    <i class="fas fa-fire"></i> <span>Kitchen</span>
+                                </a>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <span class="text-white/80">{{ user.username }}</span>
+                        <a href="{% url 'logout' %}" class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition duration-200 flex items-center space-x-1">
+                            <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    {% endif %}
+
+    <!-- Modern Message Box -->
+    {% if messages %}
+        <div class="max-w-7xl mx-auto px-4 py-6">
+            {% for message in messages %}
+                <div class="message-box mb-4 p-4 text-white {% if message.tags == 'success' %}bg-green-500 border-green-600{% elif message.tags == 'error' %}bg-red-500 border-red-600{% else %}bg-blue-500 border-blue-600{% endif %}">
+                    <div class="flex items-center space-x-3">
+                        {% if message.tags == 'success' %}<i class="fas fa-check-circle"></i>{% elif message.tags == 'error' %}<i class="fas fa-exclamation-circle"></i>{% else %}<i class="fas fa-info-circle"></i>{% endif %}
+                        <span>{{ message }}</span>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

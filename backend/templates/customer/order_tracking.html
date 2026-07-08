@@ -1,0 +1,316 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Order Tracking - Cafe POS{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/odoo_design_system.css' %}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.7; }
+    }
+    .pulse {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    
+    @keyframes slideIn {
+        from { transform: translateY(20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+    .slide-in {
+        animation: slideIn 0.5s ease-out;
+    }
+    
+    .status-timeline {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 2rem 0;
+        position: relative;
+    }
+    
+    .timeline-step {
+        flex: 1;
+        text-align: center;
+        position: relative;
+    }
+    
+    .timeline-step::after {
+        content: '';
+        position: absolute;
+        top: 30px;
+        left: 50%;
+        width: 100%;
+        height: 3px;
+        background: #E5E5E5;
+        z-index: -1;
+    }
+    
+    .timeline-step:last-child::after {
+        display: none;
+    }
+    
+    .timeline-dot {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        margin: 0 auto 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: bold;
+        transition: all 0.3s ease;
+    }
+    
+    .timeline-dot.completed {
+        background: #28A745;
+        color: white;
+    }
+    
+    .timeline-dot.active {
+        background: var(--odoo-purple);
+        color: white;
+        box-shadow: 0 0 0 4px var(--odoo-light-purple);
+    }
+    
+    .timeline-dot.pending {
+        background: #E5E5E5;
+        color: #999;
+    }
+    
+    .timeline-label {
+        font-weight: 600;
+        margin-top: 10px;
+        font-size: 0.9rem;
+    }
+    
+    @media (max-width: 640px) {
+        .main-title { font-size: 2rem; }
+        .timeline-dot { width: 50px; height: 50px; font-size: 1.2rem; }
+        .status-timeline { margin: 1rem 0; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="background-color: #FFFFFF; padding: 2rem 1rem; min-height: 100vh;">
+    <div class="container" style="max-width: 1000px; margin: 0 auto;">
+        
+        {% if error %}
+        <div style="background-color: #F8D7DA; border: 2px solid #F5C6CB; border-radius: var(--radius-lg); padding: 1.5rem; text-align: center; margin-bottom: 1rem;">
+            <h2 style="font-size: 1.5rem; font-weight: 700; color: #721C24;">❌ {{ error }}</h2>
+            <a href="{% url 'customer_order' %}" class="odoo-btn odoo-btn-danger" style="margin-top: 1rem;">
+                <i class="fas fa-arrow-left"></i> Go Back
+            </a>
+        </div>
+        {% elif order %}
+        
+        <!-- Header -->
+        <div style="text-align: center; margin-bottom: 2rem;" class="slide-in">
+            <h1 class="main-title" style="font-size: 2.5rem; font-weight: 900; color: var(--odoo-purple); margin-bottom: 0.5rem;">🍳 Your Order</h1>
+            <p style="font-size: 1.75rem; font-weight: 700; color: var(--odoo-dark); margin-bottom: 1rem;">Order #{{ order.id|slice:"-4:" }}</p>
+            
+            <!-- Table Info -->
+            {% if order.floor or order.order_table %}
+            <div class="odoo-card" style="margin: 0 auto; max-width: 500px;">
+                {% if order.floor %}
+                    <p style="font-size: 1.1rem; font-weight: 600; color: var(--odoo-dark);">
+                        <i class="fas fa-building" style="margin-right: 0.5rem; color: var(--odoo-purple);"></i>
+                        {{ order.floor.name }}
+                    </p>
+                {% endif %}
+                {% if order.order_table %}
+                    <p style="font-size: 1.5rem; font-weight: 700; color: var(--odoo-purple); margin-top: 0.5rem;">
+                        <i class="fas fa-chair" style="margin-right: 0.5rem;"></i>
+                        Table #{{ order.order_table.table_number }}
+                    </p>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Current Status -->
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <p style="color: var(--odoo-slate); font-size: 1rem; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Current Status:</p>
+            <div id="status-badge" data-current-status="{{ kitchen_status }}" style="display: inline-block; padding: 1rem 2rem; border-radius: 50px; font-weight: 700; font-size: 1.1rem;">
+                {% if kitchen_status == 'pending' %}
+                    <span style="background: #FFF3CD; color: #856404; border: 2px solid #FFC107; padding: 0.5rem 1rem; border-radius: var(--radius-lg); display: inline-block;">⏳ Pending - Not Started</span>
+                {% elif kitchen_status == 'in_progress' %}
+                    <span style="background: #E7F3FF; color: #003D99; border: 2px solid #0066CC; padding: 0.5rem 1rem; border-radius: var(--radius-lg); display: inline-block;" class="pulse">👨‍🍳 In Progress - Being Prepared</span>
+                {% elif kitchen_status == 'ready' %}
+                    <span style="background: #D4EDDA; color: #0F5132; border: 2px solid #28A745; padding: 0.5rem 1rem; border-radius: var(--radius-lg); display: inline-block;">✅ Ready for Pickup</span>
+                {% elif kitchen_status == 'completed' %}
+                    <span style="background: #D4EDDA; color: #0F5132; border: 2px solid #28A745; padding: 0.5rem 1rem; border-radius: var(--radius-lg); display: inline-block;">✅ Completed</span>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Status Timeline -->
+        <div class="odoo-card" style="margin-bottom: 2rem;" class="slide-in">
+            <h2 style="font-size: 1.5rem; font-weight: 700; color: var(--odoo-dark); margin-bottom: 2rem; text-align: center;">
+                <i class="fas fa-timeline" style="margin-right: 0.5rem; color: var(--odoo-purple);"></i>
+                Order Status Timeline
+            </h2>
+            
+            <div class="status-timeline">
+                <!-- Pending Step -->
+                <div class="timeline-step" data-status="pending">
+                    <div class="timeline-dot {% if kitchen_status in 'pending,in_progress,ready,completed' %}completed{% else %}active{% endif %}" id="timeline-dot-pending" style="font-weight: 700;">
+                        1
+                    </div>
+                    <div class="timeline-label">
+                        <p style="font-weight: 600; color: var(--odoo-dark);">Pending</p>
+                        <p style="font-size: 0.85rem; color: var(--odoo-slate);">Order Received</p>
+                    </div>
+                </div>
+                
+                <!-- In Progress Step -->
+                <div class="timeline-step" data-status="in_progress">
+                    <div class="timeline-dot {% if kitchen_status == 'in_progress' %}active{% elif kitchen_status in 'ready,completed' %}completed{% else %}pending{% endif %}" id="timeline-dot-in-progress" style="font-weight: 700;">
+                        2
+                    </div>
+                    <div class="timeline-label">
+                        <p style="font-weight: 600; color: var(--odoo-dark);">In Progress</p>
+                        <p style="font-size: 0.85rem; color: var(--odoo-slate);">Being Prepared</p>
+                    </div>
+                </div>
+                
+                <!-- Ready Step -->
+                <div class="timeline-step" data-status="ready">
+                    <div class="timeline-dot {% if kitchen_status in 'ready,completed' %}completed{% else %}pending{% endif %}" id="timeline-dot-ready" style="font-weight: 700;">
+                        3
+                    </div>
+                    <div class="timeline-label">
+                        <p style="font-weight: 600; color: var(--odoo-dark);">Ready</p>
+                        <p style="font-size: 0.85rem; color: var(--odoo-slate);">For Pickup</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Order Items -->
+        <div class="odoo-card" style="margin-bottom: 2rem;" class="slide-in">
+            <h2 style="font-size: 1.5rem; font-weight: 700; color: var(--odoo-dark); margin-bottom: 1.5rem;">
+                <i class="fas fa-box" style="margin-right: 0.5rem; color: var(--odoo-purple);"></i>
+                Items in Your Order
+            </h2>
+            
+            {% for item in order_items %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid #E5E5E5;">
+                <div style="flex: 1;">
+                    <p style="font-weight: 600; color: var(--odoo-dark);">{{ item.product.name }}</p>
+                    <p style="font-size: 0.9rem; color: var(--odoo-slate); margin-top: 0.25rem;">
+                        <i class="fas fa-layer-group" style="margin-right: 0.25rem;"></i>
+                        Qty: {{ item.quantity }}
+                    </p>
+                </div>
+                <p style="font-weight: 700; color: var(--odoo-purple); font-size: 1.1rem;">₹{{ item.price|floatformat:2 }}</p>
+            </div>
+            {% endfor %}
+            
+            <!-- Total Price -->
+            <div style="border-top: 2px solid var(--odoo-purple); padding-top: 1rem; margin-top: 1rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <p style="font-weight: 700; color: var(--odoo-dark); font-size: 1.1rem;">Total Amount:</p>
+                    <p style="font-size: 1.5rem; font-weight: 900; color: var(--odoo-purple);">₹{{ total_amount|floatformat:2 }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Summary Info -->
+        <div class="row" style="margin-bottom: 2rem;">
+            <div class="col-12 col-lg-6 slide-in">
+                <div class="odoo-card">
+                    <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--odoo-dark); margin-bottom: 1rem;">
+                        <i class="fas fa-info-circle" style="margin-right: 0.5rem; color: var(--odoo-purple);"></i>
+                        Payment Status
+                    </h2>
+                    <p style="color: var(--odoo-slate); font-size: 0.85rem; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Amount Due</p>
+                    <p style="font-size: 1.5rem; font-weight: 700; color: var(--odoo-purple); margin-bottom: 1.5rem;">₹{{ total_amount|floatformat:2 }}</p>
+                    
+                    <p style="color: var(--odoo-slate); font-size: 0.85rem; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Payment Method</p>
+                    <p style="font-weight: 600; color: var(--odoo-dark);">
+                        {% if order.payment_method == 'razorpay' %}
+                            <i class="fas fa-wallet" style="margin-right: 0.5rem;"></i>
+                            Online (Razorpay)
+                        {% elif order.payment_method == 'cash' %}
+                            <i class="fas fa-money-bill" style="margin-right: 0.5rem;"></i>
+                            Cash at Counter
+                        {% else %}
+                            <i class="fas fa-question-circle" style="margin-right: 0.5rem;"></i>
+                            Not Specified
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            
+            <div class="col-12 col-lg-6 slide-in">
+                <div class="odoo-card">
+                    <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--odoo-dark); margin-bottom: 1rem;">
+                        <i class="fas fa-clock" style="margin-right: 0.5rem; color: var(--odoo-purple);"></i>
+                        Time Information
+                    </h2>
+                    <p style="color: var(--odoo-slate); font-size: 0.85rem; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Order Time</p>
+                    <p style="font-weight: 600; color: var(--odoo-dark); margin-bottom: 1.5rem;">
+                        {{ order.created_at|date:"d M, Y H:i" }}
+                    </p>
+                    
+                    <p style="color: var(--odoo-slate); font-size: 0.85rem; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Estimated Ready Time</p>
+                    <p style="font-weight: 600; color: var(--odoo-dark);">
+                        {% if estimated_time %}
+                            {{ estimated_time|date:"H:i" }}
+                        {% else %}
+                            Being calculated...
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="text-align: center; display: flex; flex-direction: column; gap: 1rem; align-items: center;" class="slide-in">
+            <button onclick="location.reload()" class="odoo-btn odoo-btn-primary">
+                <i class="fas fa-sync-alt"></i> Refresh Status
+            </button>
+            
+            <a href="{% url 'customer_order' %}" class="odoo-btn odoo-btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Menu
+            </a>
+        </div>
+
+        <div style="text-align: center; color: var(--odoo-slate); margin-top: 2rem; font-size: 0.9rem;">
+            <i class="fas fa-info-circle"></i> Page auto-refreshes every 30 seconds
+        </div>
+
+        {% else %}
+        
+        <!-- Order Not Found -->
+        <div style="text-align: center; padding: 5rem 0;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">📦❌</div>
+            <h1 style="font-size: 2rem; font-weight: 700; color: var(--odoo-dark); margin-bottom: 0.5rem;">Order Not Found</h1>
+            <p style="color: var(--odoo-slate); font-size: 1rem; margin-bottom: 2rem;">We couldn't find the order you're looking for.</p>
+            <a href="{% url 'customer_order' %}" class="odoo-btn odoo-btn-primary">
+                <i class="fas fa-arrow-left"></i> Back to Menu
+            </a>
+        </div>
+
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    // Auto-refresh page every 30 seconds
+    setTimeout(function() {
+        location.reload();
+    }, 30000);
+</script>
+
+{% endblock %}

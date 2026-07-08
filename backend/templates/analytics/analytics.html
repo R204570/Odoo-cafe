@@ -1,0 +1,83 @@
+{% extends "base/base.html" %}
+
+{% block title %}Analytics - CAFE POS{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <header class="bg-white shadow">
+        <div class="max-w-7xl mx-auto py-6 px-4">
+            <h1 class="text-3xl font-bold text-gray-900">Analytics & Reports</h1>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <!-- Key Metrics -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div class="bg-white shadow rounded-lg p-6">
+                <h3 class="text-sm font-medium text-gray-700">Today's Sales</h3>
+                <p class="text-3xl font-bold text-blue-600 mt-2">${{ today_sales|floatformat:2 }}</p>
+            </div>
+            
+            <div class="bg-white shadow rounded-lg p-6">
+                <h3 class="text-sm font-medium text-gray-700">This Week</h3>
+                <p class="text-3xl font-bold text-green-600 mt-2">${{ week_sales|floatformat:2 }}</p>
+            </div>
+            
+            <div class="bg-white shadow rounded-lg p-6">
+                <h3 class="text-sm font-medium text-gray-700">This Month</h3>
+                <p class="text-3xl font-bold text-purple-600 mt-2">${{ month_sales|floatformat:2 }}</p>
+            </div>
+            
+            <div class="bg-white shadow rounded-lg p-6">
+                <h3 class="text-sm font-medium text-gray-700">Total Orders</h3>
+                <p class="text-3xl font-bold text-orange-600 mt-2">{{ total_orders }}</p>
+            </div>
+        </div>
+
+        <!-- Order Status Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white shadow rounded-lg p-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">Order Status</h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">Completed Orders</span>
+                        <span class="text-2xl font-bold text-green-600">{{ completed_orders }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">Pending Orders</span>
+                        <span class="text-2xl font-bold text-yellow-600">{{ pending_orders }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">Total Orders</span>
+                        <span class="text-2xl font-bold text-blue-600">{{ total_orders }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white shadow rounded-lg p-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">Time Period Comparison</h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">Today</span>
+                        <span class="text-lg font-bold">${{ today_sales|floatformat:2 }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">This Week</span>
+                        <span class="text-lg font-bold">${{ week_sales|floatformat:2 }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">This Month</span>
+                        <span class="text-lg font-bold">${{ month_sales|floatformat:2 }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Info -->
+        <div class="mt-6 bg-white shadow rounded-lg p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Quick Stats</h3>
+            <p class="text-gray-600">More detailed analytics coming soon. This page shows summary statistics of your CAFE POS system.</p>
+        </div>
+    </main>
+</div>
+{% endblock %}

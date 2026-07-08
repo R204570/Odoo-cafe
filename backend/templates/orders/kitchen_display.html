@@ -1,0 +1,453 @@
+{% extends "base/base.html" %}
+
+{% block title %}Kitchen Display System{% endblock %}
+
+{% block content %}
+<style>
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.7; }
+    }
+    .pulse {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    
+    body {
+        background: #1a1a1a;
+    }
+    
+    .order-card {
+        border: 3px solid #333;
+        transition: all 0.3s;
+    }
+    
+    .order-card.pending {
+        background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+        border-color: #ffc107;
+    }
+    
+    .order-card.in-progress {
+        background: linear-gradient(135deg, #cfe2ff 0%, #b6d4ff 100%);
+        border-color: #0d6efd;
+    }
+</style>
+
+<div class="min-h-screen bg-gray-900 p-4" style="background: #1a1a1a;">
+    <div class="max-w-7xl mx-auto">
+        
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-5xl font-black text-white mb-2">🍳 KITCHEN DISPLAY</h1>
+            <p class="text-2xl text-gray-300">Live Order Queue</p>
+            <p class="text-xl text-gray-400 mt-2" id="current-time"></p>
+        </div>
+
+        <!-- Messages -->
+        {% if messages %}
+        <div class="mb-6">
+            {% for message in messages %}
+            <div class="bg-green-500 text-white px-6 py-3 rounded-lg text-center text-lg font-bold">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- PENDING ORDERS -->
+            <div>
+                <div class="bg-yellow-400 text-black px-6 py-4 rounded-t-lg mb-0">
+                    <h2 class="text-3xl font-black">⏳ PENDING ({{ pending_orders.count }})</h2>
+                </div>
+                
+                <div class="space-y-4 p-4 bg-gray-800 rounded-b-lg min-h-96 max-h-96 overflow-y-auto">
+                    {% if pending_orders %}
+                        {% for order in pending_orders %}
+                        <div class="order-card pending rounded-lg p-6 shadow-2xl hover:shadow-3xl" data-order-id="{{ order.id }}">
+                            <!-- Order Number (LARGE) -->
+                            <div class="text-center mb-4">
+                                <div class="text-7xl font-black text-yellow-700">#{{ order.id|slice:"-4:" }}</div>
+                                <p class="text-gray-600 font-bold">Order {{ forloop.counter }}</p>
+                            </div>
+                            
+                            <!-- Floor & Table Info (NEW) -->
+                            {% if order.floor or order.order_table %}
+                            <div class="bg-yellow-100 border-2 border-yellow-500 rounded-lg p-3 mb-4 text-center">
+                                {% if order.floor %}
+                                    <p class="text-2xl font-black text-yellow-800">🏢 {{ order.floor.name }}</p>
+                                {% endif %}
+                                {% if order.order_table %}
+                                    <p class="text-3xl font-black text-yellow-700 mt-1">TABLE #{{ order.order_table.table_number }}</p>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            
+                            <!-- Items List -->
+                            <div class="mb-4 border-t border-b border-yellow-600 py-3">
+                                {% for item in order.orderitem_set.all %}
+                                <div class="text-lg font-bold text-gray-800 mb-2">
+                                    {{ item.quantity }}x <span class="text-2xl">{{ item.product.name }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <!-- Customer Info -->
+                            <div class="text-sm text-gray-700 mb-4">
+                                <p><strong>Customer:</strong> {{ order.customer.first_name }} {{ order.customer.last_name }}</p>
+                                <p><strong>Contact:</strong> {{ order.customer.phone }}</p>
+                            </div>
+                            
+                            <!-- Action Buttons -->
+                            <form method="post" class="space-y-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="order_id" value="{{ order.id }}">
+                                
+                                <button type="submit" name="action" value="start" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-black py-3 rounded-lg text-xl transition transform hover:scale-105">
+                                    👨‍🍳 START COOKING
+                                </button>
+                            </form>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="text-center py-20">
+                        <p class="text-5xl">😴</p>
+                        <p class="text-gray-400 text-xl mt-4">No pending orders</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- IN PROGRESS ORDERS -->
+            <div>
+                <div class="bg-blue-500 text-white px-6 py-4 rounded-t-lg mb-0">
+                    <h2 class="text-3xl font-black">🍳 IN PROGRESS ({{ in_progress_orders.count }})</h2>
+                </div>
+                
+                <div class="space-y-4 p-4 bg-gray-800 rounded-b-lg min-h-96 max-h-96 overflow-y-auto">
+                    {% if in_progress_orders %}
+                        {% for order in in_progress_orders %}
+                        <div class="order-card in-progress rounded-lg p-6 shadow-2xl hover:shadow-3xl pulse" data-order-id="{{ order.id }}">
+                            <!-- Order Number (LARGE) -->
+                            <div class="text-center mb-4">
+                                <div class="text-7xl font-black text-blue-700">#{{ order.id|slice:"-4:" }}</div>
+                                <p class="text-gray-600 font-bold">Order {{ forloop.counter }}</p>
+                            </div>
+                            
+                            <!-- Floor & Table Info (NEW) -->
+                            {% if order.floor or order.order_table %}
+                            <div class="bg-blue-100 border-2 border-blue-500 rounded-lg p-3 mb-4 text-center">
+                                {% if order.floor %}
+                                    <p class="text-2xl font-black text-blue-800">🏢 {{ order.floor.name }}</p>
+                                {% endif %}
+                                {% if order.order_table %}
+                                    <p class="text-3xl font-black text-blue-700 mt-1">TABLE #{{ order.order_table.table_number }}</p>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            
+                            <!-- Items List -->
+                            <div class="mb-4 border-t border-b border-blue-600 py-3">
+                                {% for item in order.orderitem_set.all %}
+                                <div class="text-lg font-bold text-gray-800 mb-2">
+                                    {{ item.quantity }}x <span class="text-2xl">{{ item.product.name }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <!-- Customer Info -->
+                            <div class="text-sm text-gray-700 mb-4">
+                                <p><strong>Customer:</strong> {{ order.customer.first_name }} {{ order.customer.last_name }}</p>
+                                <p><strong>Contact:</strong> {{ order.customer.phone }}</p>
+                            </div>
+                            
+                            <!-- Action Buttons -->
+                            <form method="post" class="space-y-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="order_id" value="{{ order.id }}">
+                                
+                                <button type="submit" name="action" value="ready" class="w-full bg-green-600 hover:bg-green-700 text-white font-black py-3 rounded-lg text-xl transition transform hover:scale-105">
+                                    ✅ READY FOR PICKUP
+                                </button>
+                            </form>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="text-center py-20">
+                        <p class="text-5xl">✨</p>
+                        <p class="text-gray-400 text-xl mt-4">No orders cooking</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Ready Orders -->
+        <div class="mt-8" data-section="ready" {% if not ready_orders %}style="display: none;"{% endif %}>
+            <div class="bg-green-500 text-white px-6 py-4 rounded-t-lg">
+                <h2 class="text-2xl font-black">✅ READY FOR PICKUP ({{ ready_orders|length }})</h2>
+            </div>
+            
+            <div class="bg-gray-800 rounded-b-lg p-4 grid grid-cols-2 md:grid-cols-5 gap-2 grid">
+                {% for order in ready_orders %}
+                <div class="bg-green-100 rounded-lg p-3 text-center border-2 border-green-500" data-order-id="{{ order.id }}">
+                    <p class="text-2xl font-black text-green-700">#{{ order.id|slice:"-4:" }}</p>
+                    <p class="text-xs text-gray-600">{{ order.customer.first_name }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-12">
+            <a href="{% url 'order_management' %}" class="inline-block bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-8 rounded-lg text-lg transition">
+                📋 Order Management
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Async Kitchen Display Updates (No Page Refresh) -->
+<script>
+    // Store current order IDs to detect changes
+    let currentPendingOrderIds = new Set();
+    let currentInProgressOrderIds = new Set();
+    let currentReadyOrderIds = new Set();
+    
+    // Initialize current orders
+    function initializeCurrentOrders() {
+        document.querySelectorAll('.order-card.pending').forEach(card => {
+            const orderId = card.getAttribute('data-order-id');
+            if (orderId) currentPendingOrderIds.add(orderId);
+        });
+        document.querySelectorAll('.order-card.in-progress').forEach(card => {
+            const orderId = card.getAttribute('data-order-id');
+            if (orderId) currentInProgressOrderIds.add(orderId);
+        });
+    }
+    
+    // Update time
+    function updateTime() {
+        const now = new Date();
+        document.getElementById('current-time').textContent = now.toLocaleTimeString('en-US', { 
+            hour: '2-digit', 
+            minute: '2-digit', 
+            second: '2-digit' 
+        });
+    }
+    
+    // Fetch order updates in background (async - no page reload)
+    function fetchOrderUpdates() {
+        fetch('{% url "kitchen_display_api" %}')
+            .then(response => response.json())
+            .then(data => {
+                updatePendingOrders(data.pending_orders);
+                updateInProgressOrders(data.in_progress_orders);
+                updateReadyOrders(data.ready_orders);
+                updateHeaderCounts(data.pending_count, data.in_progress_count, data.ready_count);
+            })
+            .catch(error => console.error('Error fetching orders:', error));
+    }
+    
+    function updatePendingOrders(pendingOrders) {
+        const container = document.querySelectorAll('.space-y-4')[0];
+        if (!container) return;
+        
+        const newOrderIds = new Set(pendingOrders.map(o => o.id));
+        const ordersToRemove = [...currentPendingOrderIds].filter(id => !newOrderIds.has(id));
+        const ordersToAdd = pendingOrders.filter(o => !currentPendingOrderIds.has(o.id));
+        
+        // Remove orders that moved to another section
+        ordersToRemove.forEach(orderId => {
+            const card = container.querySelector(`[data-order-id="${orderId}"]`);
+            if (card) {
+                card.style.opacity = '0';
+                setTimeout(() => card.remove(), 300);
+            }
+        });
+        
+        // Add new orders with animation
+        ordersToAdd.forEach(order => {
+            const card = createOrderCard(order, 'pending');
+            container.appendChild(card);
+            setTimeout(() => card.style.opacity = '1', 50);
+        });
+        
+        // Update empty state
+        if (newOrderIds.size === 0 && container.children.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-20">
+                    <p class="text-5xl">😴</p>
+                    <p class="text-gray-400 text-xl mt-4">No pending orders</p>
+                </div>
+            `;
+        } else if (newOrderIds.size > 0 && container.querySelector('.text-gray-400')) {
+            container.innerHTML = '';
+        }
+        
+        currentPendingOrderIds = newOrderIds;
+    }
+    
+    function updateInProgressOrders(inProgressOrders) {
+        const container = document.querySelectorAll('.space-y-4')[1];
+        if (!container) return;
+        
+        const newOrderIds = new Set(inProgressOrders.map(o => o.id));
+        const ordersToRemove = [...currentInProgressOrderIds].filter(id => !newOrderIds.has(id));
+        const ordersToAdd = inProgressOrders.filter(o => !currentInProgressOrderIds.has(o.id));
+        
+        // Remove orders that moved to another section
+        ordersToRemove.forEach(orderId => {
+            const card = container.querySelector(`[data-order-id="${orderId}"]`);
+            if (card) {
+                card.style.opacity = '0';
+                setTimeout(() => card.remove(), 300);
+            }
+        });
+        
+        // Add new orders with animation
+        ordersToAdd.forEach(order => {
+            const card = createOrderCard(order, 'in-progress');
+            container.appendChild(card);
+            setTimeout(() => card.style.opacity = '1', 50);
+        });
+        
+        // Update empty state
+        if (newOrderIds.size === 0 && container.children.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-20">
+                    <p class="text-5xl">✨</p>
+                    <p class="text-gray-400 text-xl mt-4">No orders cooking</p>
+                </div>
+            `;
+        } else if (newOrderIds.size > 0 && container.querySelector('.text-gray-400')) {
+            container.innerHTML = '';
+        }
+        
+        currentInProgressOrderIds = newOrderIds;
+    }
+    
+    function updateReadyOrders(readyOrders) {
+        const readySection = document.querySelector('[data-section="ready"]');
+        if (!readySection) return;
+        
+        if (readyOrders.length > 0) {
+            readySection.style.display = 'block';
+            const gridContainer = readySection.querySelector('.grid');
+            gridContainer.innerHTML = readyOrders.map(order => `
+                <div class="bg-green-100 rounded-lg p-3 text-center border-2 border-green-500" data-order-id="${order.id}">
+                    <p class="text-2xl font-black text-green-700">#${order.id.slice(-4)}</p>
+                    <p class="text-xs text-gray-600">${order.customer_name}</p>
+                </div>
+            `).join('');
+        } else {
+            readySection.style.display = 'none';
+        }
+        
+        currentReadyOrderIds = new Set(readyOrders.map(o => o.id));
+    }
+    
+    function createOrderCard(order, type) {
+        const cardClass = type === 'pending' ? 'pending' : 'in-progress';
+        const backgroundColor = type === 'pending' ? 'bg-yellow-700' : 'bg-blue-700';
+        const borderColor = type === 'pending' ? 'border-yellow-600' : 'border-blue-600';
+        const bgGradient = type === 'pending' 
+            ? 'linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%)' 
+            : 'linear-gradient(135deg, #cfe2ff 0%, #b6d4ff 100%)';
+        const textColor = type === 'pending' ? 'text-yellow-700' : 'text-blue-700';
+        const infoBg = type === 'pending' ? 'bg-yellow-100' : 'bg-blue-100';
+        const infoBorder = type === 'pending' ? 'border-yellow-500' : 'border-blue-500';
+        const infoText = type === 'pending' ? 'text-yellow-800' : 'text-blue-800';
+        
+        const card = document.createElement('div');
+        card.className = `order-card ${cardClass} rounded-lg p-6 shadow-2xl hover:shadow-3xl`;
+        card.setAttribute('data-order-id', order.id);
+        card.style.background = bgGradient;
+        card.style.opacity = '0';
+        card.style.transition = 'all 0.3s ease';
+        
+        card.innerHTML = `
+            <div class="text-center mb-4">
+                <div class="text-7xl font-black ${textColor}">#${order.order_number}</div>
+                <p class="text-gray-600 font-bold">Order</p>
+            </div>
+            
+            ${order.floor || order.table_number ? `
+            <div class="${infoBg} border-2 ${infoBorder} rounded-lg p-3 mb-4 text-center">
+                ${order.floor ? `<p class="text-2xl font-black ${infoText}">🏢 ${order.floor}</p>` : ''}
+                ${order.table_number ? `<p class="text-3xl font-black ${infoText} mt-1">🪑 Table #${order.table_number}</p>` : ''}
+            </div>
+            ` : ''}
+            
+            <div class="mb-4 border-t border-b ${borderColor} py-3">
+                ${order.items.map(item => `
+                    <div class="text-lg font-bold text-gray-800 mb-2">
+                        ${item.quantity}x <span class="text-2xl">${item.product_name}</span>
+                    </div>
+                `).join('')}
+            </div>
+            
+            <div class="text-sm text-gray-700 mb-4">
+                <p><strong>Customer:</strong> ${order.customer_name}</p>
+                <p><strong>Contact:</strong> ${order.customer_phone}</p>
+            </div>
+            
+            <form method="post" class="space-y-2" onsubmit="handleFormSubmit(event)">
+                {% csrf_token %}
+                <input type="hidden" name="order_id" value="${order.id}">
+                <button type="submit" name="action" value="${type === 'pending' ? 'start' : 'ready'}" 
+                    class="w-full ${type === 'pending' ? 'bg-orange-600 hover:bg-orange-700' : 'bg-green-600 hover:bg-green-700'} text-white font-black py-3 rounded-lg text-xl transition transform hover:scale-105">
+                    ${type === 'pending' ? '👨‍🍳 START COOKING' : '✅ READY FOR PICKUP'}
+                </button>
+            </form>
+        `;
+        
+        return card;
+    }
+    
+    function updateHeaderCounts(pendingCount, inProgressCount, readyCount) {
+        const headers = document.querySelectorAll('h2');
+        headers.forEach(h => {
+            if (h.textContent.includes('PENDING')) {
+                h.textContent = `⏳ PENDING (${pendingCount})`;
+            } else if (h.textContent.includes('IN PROGRESS')) {
+                h.textContent = `🍳 IN PROGRESS (${inProgressCount})`;
+            } else if (h.textContent.includes('READY')) {
+                h.textContent = `✅ READY FOR PICKUP (${readyCount})`;
+            }
+        });
+    }
+    
+    // Handle form submission with AJAX
+    function handleFormSubmit(event) {
+        event.preventDefault();
+        const form = event.target;
+        const formData = new FormData(form);
+        
+        fetch('', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.text())
+        .then(() => {
+            // Fetch updates after submission
+            setTimeout(() => fetchOrderUpdates(), 500);
+        })
+        .catch(error => console.error('Error:', error));
+    }
+    
+    // Initialize
+    updateTime();
+    initializeCurrentOrders();
+    
+    // Update time every second
+    setInterval(updateTime, 1000);
+    
+    // Fetch order updates every 2 seconds (background, no page reload)
+    setInterval(fetchOrderUpdates, 2000);
+</script>
+
+{% endblock %}

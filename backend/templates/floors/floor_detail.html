@@ -1,0 +1,148 @@
+{% extends "base/base.html" %}
+
+{% block title %}{{ floor.name }}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <a href="{% url 'floors' %}" class="text-blue-600 hover:text-blue-800 font-medium mb-4 inline-block">
+                ← Back to Floors
+            </a>
+            <h1 class="font-semibold text-gray-900">{{ floor.name }}</h1>
+            {% if floor.description %}
+                <p class="text-gray-600 mt-2">{{ floor.description }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Floor Statistics -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-md p-4 border-l-4 border-blue-500">
+            <p class="text-gray-600 text-sm">Total Tables</p>
+            <p class="text-3xl font-bold text-blue-600">{{ total_tables }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-md p-4 border-l-4 border-red-500">
+            <p class="text-gray-600 text-sm">Occupied</p>
+            <p class="text-3xl font-bold text-red-600">{{ occupied_tables }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-md p-4 border-l-4 border-green-500">
+            <p class="text-gray-600 text-sm">Available</p>
+            <p class="text-3xl font-bold text-green-600">{{ available_tables }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-md p-4 border-l-4 border-yellow-500">
+            <p class="text-gray-600 text-sm">Status</p>
+            <p class="text-lg font-bold {% if floor.is_active %}text-green-600{% else %}text-gray-600{% endif %}">
+                {% if floor.is_active %}Active{% else %}Inactive{% endif %}
+            </p>
+        </div>
+    </div>
+
+    <!-- Tables Section -->
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Tables</h2>
+        
+        {% if tables %}
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                {% for table in tables %}
+                    <div class="bg-white border-2 rounded-lg p-4 text-center {% if table.status == 'occupied' %}border-red-500 bg-red-50{% else %}border-green-500 bg-green-50{% endif %}">
+                        <p class="text-gray-600 text-sm">Table</p>
+                        <p class="text-3xl font-bold text-gray-900">#{{ table.table_number }}</p>
+                        <p class="text-sm mt-2">
+                            <span class="px-2 py-1 rounded text-white font-medium {% if table.status == 'occupied' %}bg-red-600{% else %}bg-green-600{% endif %}">
+                                {% if table.status == 'occupied' %}Occupied{% else %}Available{% endif %}
+                            </span>
+                        </p>
+                        <p class="text-xs text-gray-600 mt-2">Seats: {{ table.seating_capacity }}</p>
+                        {% if table.current_order %}
+                            <p class="text-xs text-gray-600 mt-1">Order: {{ table.current_order.order_number }}</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-gray-600">No tables on this floor.</p>
+        {% endif %}
+    </div>
+
+    <!-- Active Orders Section -->
+    {% if floor_orders %}
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-bold text-gray-900 mb-4">Active Orders on {{ floor.name }}</h2>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-100 border-b">
+                        <tr>
+                            <th class="px-4 py-2 text-left">Order #</th>
+                            <th class="px-4 py-2 text-left">Table</th>
+                            <th class="px-4 py-2 text-left">Customer</th>
+                            <th class="px-4 py-2 text-left">Items</th>
+                            <th class="px-4 py-2 text-left">Amount</th>
+                            <th class="px-4 py-2 text-left">Status</th>
+                            <th class="px-4 py-2 text-left">Created</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in floor_orders %}
+                            <tr class="border-b hover:bg-gray-50">
+                                <td class="px-4 py-2 font-semibold">{{ order.order_number }}</td>
+                                <td class="px-4 py-2">
+                                    {% if order.order_table %}
+                                        Table #{{ order.order_table.table_number }}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-2">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-6 h-6 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
+                                            {% if order.customer and order.customer.profile_image %}
+                                                <img src="{{ order.customer.profile_image.url }}" alt="{{ order.customer.name }}" class="w-full h-full object-cover">
+                                            {% else %}
+                                                <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24">
+                                                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path>
+                                                </svg>
+                                            {% endif %}
+                                        </div>
+                                        <span>{{ order.customer.name|default:"Walk-in" }}</span>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-2">
+                                    <div class="flex gap-1">
+                                        {% for item in order.items.all|slice:":2" %}
+                                            <div class="w-6 h-6 rounded bg-gray-200 overflow-hidden text-xs flex items-center justify-center" title="{{ item.product.name }}">
+                                                {% if item.product.image %}
+                                                    <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="w-full h-full object-cover">
+                                                {% else %}
+                                                    📦
+                                                {% endif %}
+                                            </div>
+                                        {% endfor %}
+                                        {% if order.items.count > 2 %}
+                                            <div class="w-6 h-6 rounded bg-gray-100 text-xs flex items-center justify-center text-gray-600">
+                                                +{{ order.items.count|add:"-2" }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="px-4 py-2 font-semibold">₹{{ order.total_amount }}</td>
+                                <td class="px-4 py-2">
+                                    <span class="px-2 py-1 rounded text-white text-xs font-medium {% if order.status == 'pending' %}bg-yellow-600{% elif order.status == 'in_progress' %}bg-blue-600{% else %}bg-green-600{% endif %}">
+                                        {{ order.get_status_display }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-2 text-xs text-gray-600">{{ order.created_at|date:"d/m/Y H:i" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
+            <p class="text-blue-800">No active orders on this floor.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends "base/base.html" %}
+
+{% block title %}Table QR Codes - CAFE POS{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 p-6">
+    <main class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="text-4xl font-bold text-gray-900 mb-2">📱 Table QR Codes</h1>
+            <p class="text-gray-600">Print or view QR codes for each table. Customers can scan these codes to place orders.</p>
+        </div>
+
+        <!-- Floor Filter -->
+        <div class="mb-6 bg-white shadow rounded-lg p-4">
+            <div class="flex flex-wrap gap-2">
+                <button onclick="filterByFloor('')" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium floor-btn active">
+                    All Floors
+                </button>
+                {% for floor in floors %}
+                    <button onclick="filterByFloor('{{ floor.id }}')" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 font-medium floor-btn" data-floor="{{ floor.id }}">
+                        {{ floor.name }}
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- QR Codes Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="qr-grid">
+            {% for table in tables %}
+                <div class="bg-white shadow-lg rounded-lg p-6 text-center qr-card" data-floor="{{ table.floor.id }}" style="break-inside: avoid;">
+                    <!-- Table Info -->
+                    <div class="mb-4 pb-4 border-b">
+                        <h3 class="text-lg font-bold text-gray-900">{{ table.floor.name }}</h3>
+                        <p class="text-3xl font-bold text-indigo-600">Table #{{ table.table_number }}</p>
+                        <p class="text-sm text-gray-600 mt-2">Seats: {{ table.seating_capacity }}</p>
+                    </div>
+
+                    <!-- QR Code -->
+                    <div class="bg-gray-50 rounded-lg p-4 mb-4 flex items-center justify-center h-48">
+                        {% if table.qr_code %}
+                            <img src="{{ table.qr_code.qr_data }}" alt="QR Code for {{ table.floor.name }} - Table {{ table.table_number }}" class="w-full h-full object-contain" />
+                        {% else %}
+                            <div class="text-center">
+                                <p class="text-gray-500 text-sm">QR Code Not Generated</p>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- QR URL -->
+                    {% if table.qr_code %}
+                        <div class="bg-blue-50 rounded p-3 mb-4">
+                            <p class="text-xs text-gray-600 mb-2">Scan URL:</p>
+                            <p class="text-xs text-blue-600 break-all font-mono">{{ table.qr_code.qr_url }}</p>
+                        </div>
+                    {% endif %}
+
+                    <!-- Action Buttons -->
+                    <div class="flex flex-col gap-2">
+                        {% if table.qr_code %}
+                            <a href="{{ table.qr_code.qr_url }}" target="_blank" class="px-3 py-2 bg-green-600 text-white rounded hover:bg-green-700 font-medium text-sm transition">
+                                Preview Order Page
+                            </a>
+                            <button onclick="downloadQR('{{ table.floor.name }}-Table-{{ table.table_number }}', this)" class="px-3 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 font-medium text-sm transition">
+                                Download QR
+                            </button>
+                            <button onclick="copyToClipboard('{{ table.qr_code.qr_url }}')" class="px-3 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 font-medium text-sm transition">
+                                Copy URL
+                            </button>
+                        {% endif %}
+                    </div>
+
+                    <!-- Table Status -->
+                    <div class="mt-4 pt-4 border-t">
+                        <p class="text-sm text-gray-600">Status: 
+                            <span class="font-bold {% if table.status == 'occupied' %}text-red-600{% elif table.status == 'reserved' %}text-yellow-600{% else %}text-green-600{% endif %}">
+                                {{ table.get_status_display }}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Print All Button -->
+        <div class="mt-8 text-center">
+            <button onclick="window.print()" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold text-lg transition">
+                🖨️ Print All QR Codes
+            </button>
+        </div>
+    </main>
+</div>
+
+<script>
+function filterByFloor(floorId) {
+    // Update active button
+    document.querySelectorAll('.floor-btn').forEach(btn => btn.classList.remove('active', 'bg-indigo-600', 'text-white'));
+    document.querySelectorAll('.floor-btn').forEach(btn => btn.classList.add('bg-gray-200', 'text-gray-800'));
+    event.target.classList.add('active', 'bg-indigo-600', 'text-white');
+    event.target.classList.remove('bg-gray-200', 'text-gray-800');
+    
+    // Filter QR cards
+    const cards = document.querySelectorAll('.qr-card');
+    cards.forEach(card => {
+        if (floorId === '' || card.dataset.floor === floorId) {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+function downloadQR(filename, button) {
+    const img = button.parentElement.parentElement.querySelector('img');
+    if (!img) {
+        alert('QR code image not found');
+        return;
+    }
+    
+    const link = document.createElement('a');
+    link.href = img.src;
+    link.download = `${filename}-QR-Code.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        alert('URL copied to clipboard!');
+    }).catch(err => {
+        console.error('Failed to copy:', err);
+    });
+}
+
+// Print styling
+@media print {
+    body {
+        background: white;
+    }
+    .floor-btn {
+        display: none !important;
+    }
+    button {
+        display: none !important;
+    }
+    .qr-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,554 @@
+/* ========================================
+   ODOO THEME - AUTHENTICATION PAGES
+   ======================================== */
+
+/* ========================================
+   LOGIN PAGE
+   ======================================== */
+
+.auth-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 50%, #e5e7eb 100%);
+    padding: 16px;
+}
+
+.auth-card {
+    background: var(--odoo-white);
+    border-radius: var(--odoo-radius-lg);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    width: 100%;
+    max-width: 420px;
+    overflow: hidden;
+    animation: slideInUp 0.4s ease;
+}
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.auth-header {
+    background: linear-gradient(135deg, var(--odoo-primary-dark) 0%, var(--odoo-primary) 100%);
+    padding: 40px 30px;
+    text-align: center;
+    color: var(--odoo-white);
+}
+
+.auth-logo {
+    font-size: 48px;
+    margin-bottom: 16px;
+}
+
+.auth-header h1 {
+    margin: 0 0 8px 0;
+    font-size: 24px;
+    color: var(--odoo-white);
+}
+
+.auth-header p {
+    margin: 0;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.auth-body {
+    padding: 40px 30px;
+}
+
+.auth-form-group {
+    margin-bottom: 24px;
+}
+
+.auth-form-group label {
+    display: block;
+    font-weight: 600;
+    color: var(--odoo-gray-900);
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+
+.auth-form-group input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--odoo-gray-300);
+    border-radius: var(--odoo-radius);
+    font-size: 14px;
+    font-family: var(--odoo-font);
+    transition: all 0.2s ease;
+}
+
+.auth-form-group input:focus {
+    outline: none;
+    border-color: var(--odoo-accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.auth-form-group input::placeholder {
+    color: var(--odoo-gray-400);
+}
+
+.auth-remember {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 24px;
+}
+
+.auth-remember input {
+    width: auto;
+}
+
+.auth-remember label {
+    margin: 0;
+    font-weight: 400;
+    font-size: 13px;
+}
+
+.auth-forgot {
+    text-align: right;
+    margin-bottom: 24px;
+}
+
+.auth-forgot a {
+    font-size: 13px;
+    color: var(--odoo-accent);
+    text-decoration: none;
+}
+
+.auth-forgot a:hover {
+    text-decoration: underline;
+}
+
+.auth-submit {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, var(--odoo-accent) 0%, var(--odoo-accent-light) 100%);
+    color: var(--odoo-white);
+    border: none;
+    border-radius: var(--odoo-radius);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.auth-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+}
+
+.auth-submit:active {
+    transform: translateY(0);
+}
+
+.auth-footer {
+    padding: 20px 30px;
+    background: var(--odoo-gray-50);
+    border-top: 1px solid var(--odoo-gray-200);
+    text-align: center;
+}
+
+.auth-footer p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--odoo-gray-700);
+}
+
+.auth-footer a {
+    color: var(--odoo-accent);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.auth-footer a:hover {
+    text-decoration: underline;
+}
+
+/* ========================================
+   REGISTER FORM
+   ======================================== */
+
+.register-form {
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+.register-form .form-section {
+    margin-bottom: 20px;
+}
+
+.register-form h3 {
+    margin-bottom: 20px;
+}
+
+.two-column-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+@media (max-width: 600px) {
+    .two-column-form {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ========================================
+   ERROR & SUCCESS PAGES
+   ======================================== */
+
+.error-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+}
+
+.error-card {
+    background: var(--odoo-white);
+    border-radius: var(--odoo-radius-lg);
+    box-shadow: var(--odoo-shadow-lg);
+    padding: 60px 30px;
+    max-width: 500px;
+    text-align: center;
+}
+
+.error-icon {
+    font-size: 64px;
+    margin-bottom: 20px;
+}
+
+.error-icon.error {
+    color: var(--odoo-danger);
+}
+
+.error-icon.warning {
+    color: var(--odoo-warning);
+}
+
+.error-icon.success {
+    color: var(--odoo-success);
+}
+
+.error-card h1 {
+    margin-bottom: 12px;
+    color: var(--odoo-gray-900);
+}
+
+.error-card p {
+    color: var(--odoo-gray-600);
+    margin-bottom: 30px;
+}
+
+.error-details {
+    background: var(--odoo-gray-50);
+    border-left: 4px solid var(--odoo-danger);
+    padding: 16px;
+    border-radius: var(--odoo-radius);
+    margin-bottom: 30px;
+    text-align: left;
+    font-family: monospace;
+    font-size: 12px;
+    color: var(--odoo-gray-700);
+    overflow-x: auto;
+}
+
+.error-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+}
+
+.error-actions button,
+.error-actions a {
+    padding: 12px 24px;
+}
+
+/* ========================================
+   FORM VALIDATION MESSAGES
+   ======================================== */
+
+.form-error-message {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 4px solid var(--odoo-danger);
+    border-radius: var(--odoo-radius);
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    color: #991b1b;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.form-error-message i {
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.form-success-message {
+    background: #ecfdf5;
+    border: 1px solid #86efac;
+    border-left: 4px solid var(--odoo-success);
+    border-radius: var(--odoo-radius);
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    color: #166534;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.form-success-message i {
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.field-error {
+    border-color: var(--odoo-danger) !important;
+}
+
+.field-error-text {
+    display: block;
+    color: var(--odoo-danger);
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+/* ========================================
+   PASSWORD STRENGTH INDICATOR
+   ======================================== */
+
+.password-strength {
+    margin-top: 12px;
+}
+
+.strength-bar {
+    height: 6px;
+    background: var(--odoo-gray-200);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.strength-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.3s ease;
+    border-radius: 10px;
+}
+
+.strength-fill.weak {
+    width: 33%;
+    background: var(--odoo-danger);
+}
+
+.strength-fill.medium {
+    width: 66%;
+    background: var(--odoo-warning);
+}
+
+.strength-fill.strong {
+    width: 100%;
+    background: var(--odoo-success);
+}
+
+.strength-text {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.strength-text.weak {
+    color: var(--odoo-danger);
+}
+
+.strength-text.medium {
+    color: var(--odoo-warning);
+}
+
+.strength-text.strong {
+    color: var(--odoo-success);
+}
+
+/* ========================================
+   2FA / MFA FORM
+   ======================================== */
+
+.mfa-form {
+    text-align: center;
+}
+
+.mfa-description {
+    color: var(--odoo-gray-600);
+    margin-bottom: 24px;
+    font-size: 14px;
+}
+
+.mfa-input-group {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 24px;
+}
+
+.mfa-input {
+    width: 50px;
+    height: 50px;
+    font-size: 24px;
+    text-align: center;
+    border: 2px solid var(--odoo-gray-300);
+    border-radius: var(--odoo-radius);
+    font-weight: 700;
+    transition: all 0.2s ease;
+}
+
+.mfa-input:focus {
+    outline: none;
+    border-color: var(--odoo-accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.mfa-resend {
+    margin-top: 16px;
+}
+
+.mfa-resend a {
+    font-size: 13px;
+}
+
+/* ========================================
+   PROFILE / ACCOUNT SETTINGS
+   ======================================== */
+
+.account-settings {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.settings-section {
+    background: var(--odoo-white);
+    border-radius: var(--odoo-radius-md);
+    box-shadow: var(--odoo-shadow);
+    border: 1px solid var(--odoo-gray-200);
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.settings-section h3 {
+    border-bottom: 2px solid var(--odoo-accent);
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+}
+
+.settings-row {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--odoo-gray-200);
+}
+
+.settings-row:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.settings-label {
+    font-weight: 600;
+    color: var(--odoo-gray-900);
+}
+
+.settings-value {
+    color: var(--odoo-gray-700);
+}
+
+/* ========================================
+   RESPONSIVE AUTH
+   ======================================== */
+
+@media (max-width: 600px) {
+    .auth-card {
+        max-width: 100%;
+    }
+    
+    .auth-header {
+        padding: 30px 20px;
+    }
+    
+    .auth-body {
+        padding: 30px 20px;
+    }
+    
+    .auth-footer {
+        padding: 16px 20px;
+    }
+    
+    .error-card {
+        padding: 40px 20px;
+    }
+    
+    .error-actions {
+        flex-direction: column;
+    }
+    
+    .error-actions button,
+    .error-actions a {
+        width: 100%;
+    }
+    
+    .settings-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ========================================
+   ANIMATION
+   ======================================== */
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.auth-form-group {
+    animation: slideIn 0.4s ease;
+}
+
+.auth-form-group:nth-child(2) {
+    animation-delay: 0.05s;
+}
+
+.auth-form-group:nth-child(3) {
+    animation-delay: 0.1s;
+}

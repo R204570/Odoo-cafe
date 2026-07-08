@@ -1,0 +1,160 @@
+{% extends "base/base.html" %}
+
+{% block title %}Dashboard - CAFE POS{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <header class="bg-white shadow">
+        <div class="max-w-7xl mx-auto py-6 px-4">
+            <h1 class="text-3xl font-bold text-gray-900">CAFE POS Dashboard</h1>
+        </div>
+    </header>
+    
+    <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-4">
+            <!-- Today Sales Card -->
+            <div class="bg-white shadow rounded-lg p-6">
+                <h3 class="text-lg font-medium text-gray-900">Today Sales</h3>
+                <p class="mt-2 text-3xl font-bold text-blue-600">₹{{ today_sales|floatformat:2 }}</p>
+            </div>
+
+            <!-- Total Orders Card -->
+            <div class="bg-white shadow rounded-lg p-6">
+                <h3 class="text-lg font-medium text-gray-900">Total Orders</h3>
+                <p class="mt-2 text-3xl font-bold text-green-600">{{ total_orders }}</p>
+            </div>
+
+            <!-- Total Products Card -->
+            <div class="bg-white shadow rounded-lg p-6">
+                <h3 class="text-lg font-medium text-gray-900">Products</h3>
+                <p class="mt-2 text-3xl font-bold text-purple-600">{{ total_products }}</p>
+            </div>
+
+            <!-- Total Customers Card -->
+            <div class="bg-white shadow rounded-lg p-6">
+                <h3 class="text-lg font-medium text-gray-900">Customers</h3>
+                <p class="mt-2 text-3xl font-bold text-orange-600">{{ total_customers }}</p>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="mt-6 bg-white shadow rounded-lg p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Quick Actions</h3>
+            <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+                <a href="{% url 'orders' %}" class="py-2 px-4 bg-blue-600 text-white rounded hover:bg-blue-700 text-center font-medium">
+                    New Sale
+                </a>
+                {% if user.is_staff %}
+                <a href="{% url 'products' %}" class="py-2 px-4 bg-green-600 text-white rounded hover:bg-green-700 text-center font-medium">
+                    Add Product
+                </a>
+                {% endif %}
+                <a href="{% url 'customers' %}" class="py-2 px-4 bg-purple-600 text-white rounded hover:bg-purple-700 text-center font-medium">
+                    Customers
+                </a>
+                {% if user.is_staff %}
+                <a href="{% url 'analytics' %}" class="py-2 px-4 bg-orange-600 text-white rounded hover:bg-orange-700 text-center font-medium">
+                    Reports
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Floor & Table Status -->
+        <div class="mt-6 bg-white shadow rounded-lg p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">🏢 Floors & Tables Status</h3>
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+                {% for floor in floors %}
+                    <div class="border-2 border-indigo-200 rounded-lg p-4 bg-indigo-50">
+                        <h4 class="font-bold text-indigo-900 text-lg mb-3">{{ floor.name }}</h4>
+                        <div class="space-y-2">
+                            <div class="grid grid-cols-2 gap-2">
+                                {% for table in floor.tables.all %}
+                                    <div class="bg-white rounded-lg p-3 text-center border-2 {% if table.status == 'occupied' %}border-red-400{% elif table.status == 'reserved' %}border-yellow-400{% else %}border-green-400{% endif %}">
+                                        <p class="font-bold text-sm">Table #{{ table.table_number }}</p>
+                                        <p class="text-xs font-semibold {% if table.status == 'occupied' %}text-red-600{% elif table.status == 'reserved' %}text-yellow-600{% else %}text-green-600{% endif %} mt-1">
+                                            {% if table.status == 'occupied' %}🔴 Occupied
+                                            {% elif table.status == 'reserved' %}🟡 Reserved
+                                            {% else %}🟢 Available
+                                            {% endif %}
+                                        </p>
+                                        <p class="text-xs text-gray-600 mt-1">Seats: {{ table.seating_capacity }}</p>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <div class="mt-6 bg-white shadow rounded-lg p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Navigate To</h3>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <a href="{% url 'orders' %}" class="p-4 border border-blue-300 rounded hover:bg-blue-50">
+                    <h4 class="font-semibold text-blue-900">Orders & Payments</h4>
+                    <p class="text-sm text-blue-700">Manage orders and process payments with Razorpay</p>
+                </a>
+                <a href="{% url 'products' %}" class="p-4 border border-green-300 rounded hover:bg-green-50">
+                    <h4 class="font-semibold text-green-900">Products</h4>
+                    <p class="text-sm text-green-700">Manage your cafe menu and inventory</p>
+                </a>
+            </div>
+        </div>
+
+        <!-- Recent Orders -->
+        <div class="mt-6 bg-white shadow rounded-lg p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Recent Orders</h3>
+            {% if recent_orders %}
+                <div class="space-y-4">
+                    {% for order in recent_orders %}
+                        <div class="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50">
+                            <div class="flex items-center gap-4 flex-grow">
+                                <!-- Product Preview Images -->
+                                <div class="flex gap-2">
+                                    {% for item in order.items.all|slice:":3" %}
+                                        <div class="w-12 h-12 rounded-lg bg-gray-200 overflow-hidden flex-shrink-0">
+                                            {% if item.product.image %}
+                                                <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="w-full h-full object-cover">
+                                            {% else %}
+                                                <div class="w-full h-full flex items-center justify-center bg-gray-300 text-sm text-gray-600">
+                                                    📦
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                                
+                                <!-- Order Info -->
+                                <div>
+                                    <p class="font-semibold text-gray-900">Order #{{ order.id|truncatechars:12 }}</p>
+                                    <p class="text-sm text-gray-600">{{ order.items.count }} item{{ order.items.count|pluralize }}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center gap-6">
+                                <div class="text-right">
+                                    <p class="font-bold text-gray-900">₹{{ order.total_amount|floatformat:2 }}</p>
+                                    <span class="px-2 py-1 rounded text-xs font-medium
+                                        {% if order.status == 'completed' %}bg-green-100 text-green-800
+                                        {% elif order.status == 'pending' %}bg-yellow-100 text-yellow-800
+                                        {% elif order.status == 'cancelled' %}bg-red-100 text-red-800
+                                        {% else %}bg-gray-100 text-gray-800
+                                        {% endif %}
+                                    ">
+                                        {{ order.get_status_display }}
+                                    </span>
+                                </div>
+                                <a href="{% url 'order_detail' order.id %}" class="text-blue-600 hover:text-blue-800 font-medium">View</a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-gray-500">No orders yet</p>
+            {% endif %}
+        </div>
+    </main>
+</div>
+{% endblock %}

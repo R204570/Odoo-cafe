@@ -1,0 +1,366 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Create Order - CAFE POS{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <!-- Hidden form to hold CSRF token -->
+    <form id="csrf-form" style="display: none;">
+        {% csrf_token %}
+    </form>
+
+    <header class="bg-white shadow">
+        <div class="max-w-7xl mx-auto py-6 px-4">
+            <h1 class="text-3xl font-bold text-gray-900">Create New Order</h1>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Products -->
+            <div class="md:col-span-2">
+                <div class="bg-white shadow rounded-lg p-6">
+                    <h2 class="text-lg font-medium text-gray-900 mb-4">Select Products</h2>
+                    
+                    {% if products %}
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {% for product in products %}
+                                <div class="border rounded-lg overflow-hidden hover:shadow-lg cursor-pointer transition" data-product-id="{{ product.id }}" data-product-name="{{ product.name }}" data-product-price="{{ product.price }}">
+                                    {% if product.image %}
+                                        <img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-full h-32 object-cover">
+                                    {% else %}
+                                        <div class="w-full h-32 bg-gray-200 flex items-center justify-center">
+                                            <span class="text-gray-400 text-xs">No image</span>
+                                        </div>
+                                    {% endif %}
+                                    <div class="p-4">
+                                        <h3 class="font-medium text-gray-900">{{ product.name }}</h3>
+                                        <p class="text-sm text-gray-600">{{ product.description|truncatewords:10 }}</p>
+                                        <p class="text-lg font-bold text-blue-600 mt-2">₹{{ product.price|floatformat:2 }}</p>
+                                        <button type="button" onclick="addProduct(this)" class="mt-2 w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 text-sm font-medium">
+                                            Add to Order
+                                        </button>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-gray-500">No products available. Please create products first.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Order Summary -->
+            <div>
+                <div class="bg-white shadow rounded-lg p-6 sticky top-6 max-h-screen overflow-y-auto">
+                    <h2 class="text-lg font-medium text-gray-900 mb-4">Order Items</h2>
+                    <div id="order-items" class="space-y-2 max-h-96 overflow-y-auto mb-4">
+                        <!-- Items will be added here -->
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="space-y-2 mb-4">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Subtotal:</span>
+                            <span id="subtotal" class="font-medium">₹0.00</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Tax (10%):</span>
+                            <span id="tax" class="font-medium">₹0.00</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Discount:</span>
+                            <input type="number" id="discount" min="0" step="0.01" value="0" class="w-20 px-2 py-1 border border-gray-300 rounded" onchange="calculateTotal()">
+                        </div>
+                        <hr>
+                        <div class="flex justify-between text-lg font-bold">
+                            <span>Total:</span>
+                            <span id="total" class="text-blue-600">₹0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">🏢 Floor (Optional)</label>
+                            <select id="floor" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600">
+                                <option value="">-- Select Floor --</option>
+                                {% for floor in floors %}
+                                    <option value="{{ floor.id }}">{{ floor.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">🪑 Table (Optional)</label>
+                            <select id="table" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600">
+                                <option value="">-- Select Table --</option>
+                                {% for table in tables %}
+                                    <option value="{{ table.id }}" data-floor="{{ table.floor.id }}">
+                                        Table #{{ table.table_number }} - {{ table.floor.name }} ({{ table.seating_capacity }} seats)
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">👤 Customer (Optional)</label>
+                            <div class="space-y-3">
+                                <select id="customer" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600">
+                                    <option value="">Select a customer</option>
+                                    {% for customer in customers %}
+                                        <option value="{{ customer.id }}">{{ customer.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                
+                                <!-- Create New Customer Section -->
+                                <div class="border-t pt-3">
+                                    <button type="button" onclick="toggleCreateCustomer()" class="text-sm text-blue-600 hover:text-blue-800 font-semibold mb-2">
+                                        + Create New Customer
+                                    </button>
+                                    
+                                    <div id="create_customer_form" class="hidden space-y-2 bg-blue-50 p-3 rounded-lg border border-blue-200">
+                                        <div>
+                                            <input type="text" id="new_customer_first_name" placeholder="First Name" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600">
+                                        </div>
+                                        <div>
+                                            <input type="text" id="new_customer_last_name" placeholder="Last Name" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600">
+                                        </div>
+                                        <div>
+                                            <input type="email" id="new_customer_email" placeholder="Email" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600">
+                                        </div>
+                                        <div>
+                                            <input type="tel" id="new_customer_phone" placeholder="Phone" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600">
+                                        </div>
+                                        <button type="button" onclick="createCustomerAndUse()" class="w-full bg-blue-600 text-white py-2 rounded text-sm hover:bg-blue-700 font-medium">
+                                            Add Customer
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 space-y-2">
+                        <button type="button" onclick="submitOrder()" class="w-full bg-green-600 text-white py-2 rounded hover:bg-green-700 font-medium">
+                            Create Order
+                        </button>
+                        <a href="{% url 'orders' %}" class="block w-full bg-gray-600 text-white py-2 rounded hover:bg-gray-700 font-medium text-center">
+                            Cancel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+const orders = [];
+
+// Store all available tables
+const allTables = [
+    {% for table in tables %}
+        {
+            id: "{{ table.id }}",
+            number: {{ table.table_number }},
+            floor_id: "{{ table.floor.id }}",
+            floor_name: "{{ table.floor.name }}",
+            seating: {{ table.seating_capacity }}
+        },
+    {% endfor %}
+];
+
+function filterTablesByFloor() {
+    const floorSelect = document.getElementById('floor');
+    const tableSelect = document.getElementById('table');
+    const selectedFloorId = floorSelect.value;
+
+    // Reset table select
+    tableSelect.innerHTML = '<option value="">-- Select Table --</option>';
+
+    // Filter tables by selected floor
+    if (selectedFloorId) {
+        const filteredTables = allTables.filter(table => table.floor_id === selectedFloorId);
+        filteredTables.forEach(table => {
+            const option = document.createElement('option');
+            option.value = table.id;
+            option.textContent = `Table #${table.number} - ${table.floor_name} (${table.seating} seats)`;
+            tableSelect.appendChild(option);
+        });
+    } else {
+        // If no floor selected, show all tables
+        allTables.forEach(table => {
+            const option = document.createElement('option');
+            option.value = table.id;
+            option.textContent = `Table #${table.number} - ${table.floor_name} (${table.seating} seats)`;
+            tableSelect.appendChild(option);
+        });
+    }
+}
+
+// Add event listener to floor select
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('floor').addEventListener('change', filterTablesByFloor);
+});
+
+function addProduct(btn) {
+    const card = btn.closest('[data-product-id]');
+    const product = {
+        id: card.getAttribute('data-product-id'),
+        name: card.getAttribute('data-product-name'),
+        price: parseFloat(card.getAttribute('data-product-price')),
+        quantity: 1
+    };
+
+    const existing = orders.find(o => o.id === product.id);
+    if (existing) {
+        existing.quantity += 1;
+    } else {
+        orders.push(product);
+    }
+
+    renderOrderItems();
+    calculateTotal();
+}
+
+function removeProduct(productId) {
+    const index = orders.findIndex(o => o.id === productId);
+    if (index > -1) {
+        orders.splice(index, 1);
+    }
+    renderOrderItems();
+    calculateTotal();
+}
+
+function updateQuantity(productId, quantity) {
+    const item = orders.find(o => o.id === productId);
+    if (item && quantity > 0) {
+        item.quantity = parseInt(quantity);
+    }
+    calculateTotal();
+}
+
+function renderOrderItems() {
+    const container = document.getElementById('order-items');
+    container.innerHTML = orders.map(item => `
+        <div class="flex justify-between items-center p-2 bg-gray-50 rounded">
+            <div>
+                <p class="font-medium">${item.name}</p>
+                <p class="text-sm text-gray-600">₹${item.price.toFixed(2)} x <input type="number" value="${item.quantity}" min="1" onchange="updateQuantity('${item.id}', this.value)" class="w-12 px-1 py-0 border border-gray-300 rounded"></p>
+            </div>
+            <div class="text-right">
+                <p class="font-semibold">₹${(item.price * item.quantity).toFixed(2)}</p>
+                <button type="button" onclick="removeProduct('${item.id}')" class="text-red-600 hover:text-red-800 text-sm">Remove</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function calculateTotal() {
+    const subtotal = orders.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const discount = parseFloat(document.getElementById('discount').value) || 0;
+    const tax = (subtotal - discount) * 0.1;
+    const total = subtotal - discount + tax;
+
+    document.getElementById('subtotal').textContent = `₹${subtotal.toFixed(2)}`;
+    document.getElementById('tax').textContent = `₹${tax.toFixed(2)}`;
+    document.getElementById('total').textContent = `₹${total.toFixed(2)}`;
+}
+
+function submitOrder() {
+    if (orders.length === 0) {
+        alert('Please add at least one product');
+        return;
+    }
+
+    // Get customer ID from dropdown
+    const customerId = document.getElementById('customer').value || '';
+    
+    const floorId = document.getElementById('floor').value || '';
+    const tableId = document.getElementById('table').value || '';
+    const discount = parseFloat(document.getElementById('discount').value) || 0;
+    const items = orders.map(item => ({
+        product_id: item.id,
+        quantity: item.quantity,
+        price: item.price
+    }));
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.innerHTML = `
+        {% csrf_token %}
+        <input type="hidden" name="items" value='${JSON.stringify(items)}'>
+        <input type="hidden" name="customer_id" value='${customerId}'>
+        <input type="hidden" name="floor_id" value='${floorId}'>
+        <input type="hidden" name="table_id" value='${tableId}'>
+        <input type="hidden" name="discount" value='${discount}'>
+    `;
+    document.body.appendChild(form);
+    form.submit();
+}
+
+// Toggle create customer form
+function toggleCreateCustomer() {
+    const form = document.getElementById('create_customer_form');
+    form.classList.toggle('hidden');
+}
+
+// Create a new customer and use it
+function createCustomerAndUse() {
+    const firstName = document.getElementById('new_customer_first_name').value.trim();
+    const lastName = document.getElementById('new_customer_last_name').value.trim();
+    const email = document.getElementById('new_customer_email').value.trim();
+    const phone = document.getElementById('new_customer_phone').value.trim();
+    
+    if (!firstName || !lastName) {
+        alert('Please enter First Name and Last Name');
+        return;
+    }
+    
+    // Create a FormData and send AJAX request to create customer
+    const formData = new FormData();
+    formData.append('first_name', firstName);
+    formData.append('last_name', lastName);
+    formData.append('email', email);
+    formData.append('phone', phone);
+    formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+    
+    fetch('{% url "create_customer_ajax" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Add new customer to dropdown and select it
+            const customerSelect = document.getElementById('customer');
+            const option = document.createElement('option');
+            option.value = data.customer_id;
+            option.textContent = `${firstName} ${lastName}`;
+            option.selected = true;
+            customerSelect.appendChild(option);
+            
+            // Reset form and hide it
+            document.getElementById('new_customer_first_name').value = '';
+            document.getElementById('new_customer_last_name').value = '';
+            document.getElementById('new_customer_email').value = '';
+            document.getElementById('new_customer_phone').value = '';
+            document.getElementById('create_customer_form').classList.add('hidden');
+            
+            alert('Customer created successfully!');
+        } else {
+            alert('Error: ' + (data.error || 'Failed to create customer'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error creating customer');
+    });
+}
+</script>
+{% endblock %}

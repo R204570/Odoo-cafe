@@ -1,0 +1,79 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Login - CAFE POS{% endblock %}
+
+{% block content %}
+<div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #714b67 0%, #008ec4 100%);">
+    <div style="background: white; border-radius: 8px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2); padding: 2.5rem; width: 100%; max-width: 420px;">
+        <!-- Logo -->
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <img src="{% static 'images/odoo-cafe-logo-login.svg' %}" alt="Odoo Cafe Logo" style="max-width: 280px; height: auto; margin: 0 auto;">
+        </div>
+        
+        {% if form.non_field_errors %}
+            <div style="background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; padding: 1rem; border-radius: 4px; margin-bottom: 1.5rem;">
+                {% for error in form.non_field_errors %}
+                    <p style="margin: 0;">{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="post" style="display: flex; flex-direction: column; gap: 1.5rem;">
+            {% csrf_token %}
+            
+            <div>
+                <label for="{{ form.username.id_for_label }}" style="display: block; font-size: 0.95rem; font-weight: 500; color: #343a40; margin-bottom: 0.5rem;">
+                    Username
+                </label>
+                <input 
+                    type="text"
+                    name="username"
+                    id="{{ form.username.id_for_label }}"
+                    required
+                    style="width: 100%; padding: 0.75rem; border: 1px solid {% if form.username.errors %}#dc3545{% else %}#e3e6f0{% endif %}; border-radius: 4px; font-size: 0.95rem; font-family: inherit; transition: all 0.3s ease; background-color: white;"
+                    placeholder="Enter your username"
+                    value="{{ form.username.value|default:'' }}"
+                    onblur="this.style.borderColor = '#e3e6f0'; this.style.boxShadow = 'none';"
+                    onfocus="this.style.borderColor = '#008ec4'; this.style.boxShadow = '0 0 0 3px rgba(0, 142, 196, 0.1)';"
+                />
+                {% if form.username.errors %}
+                    <span style="color: #dc3545; font-size: 0.85rem; display: block; margin-top: 0.25rem;">{{ form.username.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div>
+                <label for="{{ form.password.id_for_label }}" style="display: block; font-size: 0.95rem; font-weight: 500; color: #343a40; margin-bottom: 0.5rem;">
+                    Password
+                </label>
+                <input 
+                    type="password"
+                    name="password"
+                    id="{{ form.password.id_for_label }}"
+                    required
+                    style="width: 100%; padding: 0.75rem; border: 1px solid {% if form.password.errors %}#dc3545{% else %}#e3e6f0{% endif %}; border-radius: 4px; font-size: 0.95rem; font-family: inherit; transition: all 0.3s ease; background-color: white;"
+                    placeholder="Enter your password"
+                    onblur="this.style.borderColor = '#e3e6f0'; this.style.boxShadow = 'none';"
+                    onfocus="this.style.borderColor = '#008ec4'; this.style.boxShadow = '0 0 0 3px rgba(0, 142, 196, 0.1)';"
+                />
+                {% if form.password.errors %}
+                    <span style="color: #dc3545; font-size: 0.85rem; display: block; margin-top: 0.25rem;">{{ form.password.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <button
+                type="submit"
+                style="width: 100%; padding: 0.75rem 1.5rem; background-color: #008ec4; color: white; border: none; border-radius: 4px; font-weight: 500; font-size: 0.95rem; cursor: pointer; transition: all 0.3s ease; font-family: inherit;"
+                onmouseover="this.style.backgroundColor = '#0075a3'; this.style.boxShadow = '0 4px 12px rgba(0, 142, 196, 0.3)';"
+                onmouseout="this.style.backgroundColor = '#008ec4'; this.style.boxShadow = 'none';"
+            >
+                Login
+            </button>
+        </form>
+
+        <p style="text-align: center; color: #6c757d; font-size: 0.85rem; margin-top: 2rem;">
+            Odoo Cafe POS System | Django Security-First
+        </p>
+    </div>
+</div>
+{% endblock %}

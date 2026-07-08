@@ -1,0 +1,170 @@
+{% extends "base/base.html" %}
+
+{% block title %}{% if action == 'edit' %}Edit Product{% else %}Create Product{% endif %} - CAFE POS{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <header class="bg-white shadow">
+        <div class="max-w-7xl mx-auto py-6 px-4">
+            <h1 class="text-3xl font-bold text-gray-900">
+                {% if action == 'edit' %}Edit Product{% else %}Create New Product{% endif %}
+            </h1>
+        </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <div class="bg-white shadow rounded-lg p-6">
+            <form method="POST" class="space-y-6" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+                        {% for error in form.non_field_errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- Product Name -->
+                <div>
+                    <label for="name" class="block text-sm font-medium text-gray-700 mb-1">
+                        Product Name <span class="text-red-500">*</span>
+                    </label>
+                    <input 
+                        type="text" 
+                        name="name" 
+                        id="name"
+                        value="{% if product %}{{ product.name }}{% endif %}"
+                        required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        placeholder="e.g., Coffee, Tea, etc."
+                    />
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <label for="description" class="block text-sm font-medium text-gray-700 mb-1">
+                        Description
+                    </label>
+                    <textarea 
+                        name="description" 
+                        id="description"
+                        rows="4"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        placeholder="Product description..."
+                    >{% if product %}{{ product.description }}{% endif %}</textarea>
+                </div>
+
+                <!-- Image Upload -->
+                <div>
+                    <label for="image" class="block text-sm font-medium text-gray-700 mb-1">
+                        Product Image
+                    </label>
+                    {% if product.image %}
+                        <div class="mb-4">
+                            <img src="{{ product.image.url }}" alt="{{ product.name }}" class="h-40 w-40 object-cover rounded-lg border border-gray-300">
+                            <p class="text-sm text-gray-600 mt-2">Current image</p>
+                        </div>
+                    {% endif %}
+                    <input 
+                        type="file" 
+                        name="image" 
+                        id="image"
+                        accept="image/*"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                    <p class="text-xs text-gray-500 mt-1">Supported formats: JPEG, PNG, GIF, etc.</p>
+                </div>
+
+                <!-- Price -->
+                <div>
+                    <label for="price" class="block text-sm font-medium text-gray-700 mb-1">
+                        Price <span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-2 text-gray-500">$</span>
+                        <input 
+                            type="number" 
+                            name="price" 
+                            id="price"
+                            value="{% if product %}{{ product.price }}{% endif %}"
+                            step="0.01"
+                            min="0"
+                            required
+                            class="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                            placeholder="0.00"
+                        />
+                    </div>
+                </div>
+
+                <!-- Quantity -->
+                <div>
+                    <label for="quantity" class="block text-sm font-medium text-gray-700 mb-1">
+                        Stock Quantity <span class="text-red-500">*</span>
+                    </label>
+                    <input 
+                        type="number" 
+                        name="quantity" 
+                        id="quantity"
+                        value="{% if product %}{{ product.quantity_available }}{% else %}0{% endif %}"
+                        min="0"
+                        required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        placeholder="0"
+                    />
+                </div>
+
+                <!-- SKU -->
+                <div>
+                    <label for="sku" class="block text-sm font-medium text-gray-700 mb-1">
+                        SKU (Stock Keeping Unit)
+                    </label>
+                    <input 
+                        type="text" 
+                        name="sku" 
+                        id="sku"
+                        value="{% if product %}{{ product.sku }}{% endif %}"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        placeholder="e.g., COFFEE-001"
+                    />
+                </div>
+
+                <!-- Category -->
+                <div>
+                    <label for="category" class="block text-sm font-medium text-gray-700 mb-1">
+                        Category
+                    </label>
+                    <select 
+                        name="category" 
+                        id="category"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    >
+                        <option value="">-- Select Category (Optional) --</option>
+                        {% for category in categories %}
+                            <option value="{{ category.id }}" {% if product.category.id == category.id %}selected{% endif %}>
+                                {{ category.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="flex gap-4 pt-6 border-t border-gray-200">
+                    <button 
+                        type="submit" 
+                        class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 font-medium transition"
+                    >
+                        {% if action == 'edit' %}Update Product{% else %}Create Product{% endif %}
+                    </button>
+                    <a 
+                        href="{% url 'products' %}" 
+                        class="flex-1 bg-gray-600 text-white py-2 px-4 rounded-lg hover:bg-gray-700 font-medium transition text-center"
+                    >
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+{% endblock %}

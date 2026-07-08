@@ -1,0 +1,101 @@
+{% extends "base/base.html" %}
+
+{% block title %}Order Placed - CAFE POS{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-green-50 to-emerald-50 p-4 flex items-center justify-center">
+    <main class="max-w-2xl w-full">
+        <!-- Success Card -->
+        <div class="bg-white shadow-2xl rounded-lg p-8 text-center">
+            <!-- Success Icon -->
+            <div class="mb-6">
+                <div class="inline-flex items-center justify-center w-24 h-24 bg-green-100 rounded-full mb-4">
+                    <svg class="w-12 h-12 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <h1 class="text-4xl font-bold text-green-600">Order Placed!</h1>
+            </div>
+
+            <!-- Order Details -->
+            <div class="bg-gray-50 rounded-lg p-6 mb-6 text-left">
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <p class="text-gray-600 text-sm">Order Number</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ order.order_number }}</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 text-sm">Total Amount</p>
+                        <p class="text-2xl font-bold text-indigo-600">₹{{ order.total_amount|floatformat:2 }}</p>
+                    </div>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-gray-600 text-sm">Floor</p>
+                        <p class="text-xl font-bold text-gray-900">{{ floor.name }}</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 text-sm">Table</p>
+                        <p class="text-xl font-bold text-gray-900">#{{ table.table_number }}</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 text-sm">Customer Name</p>
+                        <p class="text-lg font-semibold text-gray-900">{{ customer_name }}</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600 text-sm">Guest Count</p>
+                        <p class="text-lg font-semibold text-gray-900">{{ guest_count }} {{ guest_count|pluralize:"person,people" }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Items -->
+            <div class="bg-gray-50 rounded-lg p-6 mb-6 text-left">
+                <h2 class="text-lg font-bold text-gray-900 mb-4">Order Items</h2>
+                <div class="space-y-3">
+                    {% for item in order.items.all %}
+                        <div class="flex justify-between items-center py-2 border-b">
+                            <div>
+                                <p class="font-semibold text-gray-900">{{ item.product.name }}</p>
+                                <p class="text-sm text-gray-600">Qty: {{ item.quantity }}</p>
+                            </div>
+                            <p class="font-bold text-indigo-600">₹{{ item.subtotal|floatformat:2 }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Message -->
+            <div class="bg-blue-50 border-l-4 border-blue-600 p-4 mb-6 text-left">
+                <p class="text-blue-900">
+                    <strong>Your order has been sent to the kitchen!</strong> <br>
+                    <span class="text-sm">Your food will be prepared and served shortly. Thank you for your order!</span>
+                </p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-4 justify-center">
+                <a href="/tables/{{ order.order_table.qr_code.token }}/order/" class="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-semibold transition">
+                    Continue Ordering
+                </a>
+                <a href="/dashboard/" class="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 font-semibold transition">
+                    Back to Home
+                </a>
+            </div>
+
+            <!-- Order Status -->
+            <div class="mt-8 pt-6 border-t">
+                <p class="text-gray-600 text-sm">
+                    Order Status: <span class="font-bold text-yellow-600">{{ order.get_status_display }}</span>
+                </p>
+                <p class="text-gray-500 text-xs mt-2">
+                    Placed at: {{ order.created_at|date:"M d, Y H:i" }}
+                </p>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

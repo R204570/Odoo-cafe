@@ -1,0 +1,424 @@
+/* ========================================
+   GLOBAL PAGE STYLING - CAFE POS
+   Professional styling for all pages
+   ======================================== */
+
+/* ========================================
+   HEADINGS & SECTIONS
+   ======================================== */
+
+header {
+    background: var(--white) !important;
+    border-bottom: 2px solid var(--gray-200) !important;
+    box-shadow: var(--shadow-sm) !important;
+    padding: 30px 0 !important;
+    margin-bottom: 30px !important;
+}
+
+header h1 {
+    font-size: 28px !important;
+    font-weight: 700 !important;
+    color: var(--gray-900) !important;
+    margin: 0 !important;
+}
+
+main {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* ========================================
+   UTILITY CLASSES
+   ======================================== */
+
+.min-h-screen {
+    min-height: calc(100vh - 65px) !important;
+}
+
+.bg-gray-50 {
+    background: var(--gray-100) !important;
+}
+
+.bg-white {
+    background: var(--white) !important;
+}
+
+.shadow {
+    box-shadow: var(--shadow-md) !important;
+}
+
+.rounded {
+    border-radius: 8px !important;
+}
+
+.rounded-lg {
+    border-radius: 12px !important;
+}
+
+.p-4 { padding: 16px !important; }
+.p-6 { padding: 24px !important; }
+.p-8 { padding: 32px !important; }
+
+.px-4 { padding-left: 16px !important; padding-right: 16px !important; }
+.px-6 { padding-left: 24px !important; padding-right: 24px !important; }
+.px-8 { padding-left: 32px !important; padding-right: 32px !important; }
+
+.py-4 { padding-top: 16px !important; padding-bottom: 16px !important; }
+.py-6 { padding-top: 24px !important; padding-bottom: 24px !important; }
+.py-8 { padding-top: 32px !important; padding-bottom: 32px !important; }
+
+.mb-3 { margin-bottom: 12px !important; }
+.mb-4 { margin-bottom: 16px !important; }
+.mb-6 { margin-bottom: 24px !important; }
+
+.mt-2 { margin-top: 8px !important; }
+.mt-3 { margin-top: 12px !important; }
+.mt-4 { margin-top: 16px !important; }
+
+.gap-2 { gap: 8px !important; }
+.gap-3 { gap: 12px !important; }
+.gap-4 { gap: 16px !important; }
+.gap-6 { gap: 24px !important; }
+
+.flex { display: flex !important; }
+.items-center { align-items: center !important; }
+.items-start { align-items: flex-start !important; }
+.justify-between { justify-content: space-between !important; }
+
+.text-white { color: var(--white) !important; }
+.text-gray-900 { color: var(--gray-900) !important; }
+.text-gray-800 { color: var(--gray-800) !important; }
+.text-gray-700 { color: var(--gray-700) !important; }
+.text-gray-600 { color: var(--gray-600) !important; }
+.text-gray-500 { color: var(--gray-500) !important; }
+.text-muted { color: var(--gray-500) !important; }
+
+.text-lg { font-size: 18px !important; }
+.text-2xl { font-size: 24px !important; }
+.text-3xl { font-size: 28px !important; }
+
+.font-medium { font-weight: 500 !important; }
+.font-semibold { font-weight: 600 !important; }
+.font-bold { font-weight: 700 !important; }
+
+/* ========================================
+   GRID LAYOUTS
+   ======================================== */
+
+.grid {
+    display: grid !important;
+}
+
+.grid-cols-1 { grid-template-columns: 1fr !important; }
+.grid-cols-2 { grid-template-columns: repeat(2, 1fr) !important; }
+.grid-cols-3 { grid-template-columns: repeat(3, 1fr) !important; }
+.grid-cols-4 { grid-template-columns: repeat(4, 1fr) !important; }
+
+.gap-6 { gap: 24px !important; }
+
+@media (max-width: 768px) {
+    .md\:grid-cols-2 { grid-template-columns: 1fr !important; }
+    .md\:grid-cols-3 { grid-template-columns: 1fr !important; }
+    .md\:grid-cols-4 { grid-template-columns: repeat(2, 1fr) !important; }
+}
+
+/* ========================================
+   BUTTONS - ENHANCED
+   ======================================== */
+
+.bg-blue-600 {
+    background: linear-gradient(to right, var(--accent), var(--accent-light)) !important;
+    color: var(--white) !important;
+}
+
+.bg-blue-600:hover {
+    background: linear-gradient(to right, #1976d2, var(--accent-light)) !important;
+}
+
+.bg-green-600 {
+    background: linear-gradient(to right, var(--success), #51cb85) !important;
+    color: var(--white) !important;
+}
+
+.bg-green-600:hover {
+    background: linear-gradient(to right, #389e3d, #51cb85) !important;
+}
+
+.bg-red-600 {
+    background: linear-gradient(to right, #e53935, #f44336) !important;
+    color: var(--white) !important;
+}
+
+.bg-red-600:hover {
+    background: linear-gradient(to right, #d32f2f, #f44336) !important;
+}
+
+.bg-gray-400 {
+    background: var(--gray-400) !important;
+    color: var(--gray-900) !important;
+}
+
+.bg-gray-400:hover {
+    background: var(--gray-500) !important;
+}
+
+.text-blue-600 { color: var(--accent) !important; }
+.text-green-600 { color: var(--success) !important; }
+.text-red-600 { color: #e53935 !important; }
+.text-yellow-600 { color: var(--warning) !important; }
+
+/* ========================================
+   TABLE STYLING
+   ======================================== */
+
+.overflow-x-auto {
+    overflow-x: auto !important;
+}
+
+.table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+}
+
+.table thead {
+    background: linear-gradient(to right, var(--primary) 0%, var(--primary-light) 100%) !important;
+    color: var(--white) !important;
+}
+
+.table thead th {
+    padding: 16px !important;
+    text-align: left !important;
+    font-weight: 600 !important;
+    font-size: 12px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+}
+
+.table tbody td {
+    padding: 14px 16px !important;
+    border-bottom: 1px solid var(--gray-200) !important;
+    color: var(--gray-700) !important;
+}
+
+.table tbody tr:hover {
+    background: var(--gray-50) !important;
+}
+
+.table tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+/* ========================================
+   FORMS & INPUTS - ENHANCED
+   ======================================== */
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="time"],
+select,
+textarea {
+    width: 100% !important;
+    padding: 11px 14px !important;
+    border: 2px solid var(--gray-300) !important;
+    border-radius: 8px !important;
+    font-family: inherit !important;
+    font-size: 14px !important;
+    color: var(--gray-700) !important;
+    background: var(--white) !important;
+    transition: all 0.3s ease !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: none !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 4px rgba(30, 136, 229, 0.1) !important;
+}
+
+label {
+    font-weight: 600 !important;
+    margin-bottom: 8px !important;
+    color: var(--gray-800) !important;
+    font-size: 13px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    display: block !important;
+}
+
+/* ========================================
+   CARDS - ENHANCED
+   ======================================== */
+
+.card,
+.bg-white.shadow {
+    background: var(--white) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--shadow-md) !important;
+    border: 1px solid var(--gray-200) !important;
+    transition: all 0.3s ease !important;
+}
+
+.card:hover,
+.bg-white.shadow:hover {
+    box-shadow: var(--shadow-lg) !important;
+    transform: translateY(-4px) !important;
+}
+
+/* ========================================
+   MODALS & OVERLAYS
+   ======================================== */
+
+.modal {
+    background: var(--white) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--shadow-xl) !important;
+}
+
+.modal-header {
+    background: linear-gradient(to right, var(--primary-dark) 0%, var(--primary) 100%) !important;
+    color: var(--white) !important;
+    padding: 20px !important;
+    border-bottom: 2px solid var(--accent) !important;
+}
+
+.modal-body {
+    padding: 24px !important;
+}
+
+.modal-footer {
+    padding: 16px 24px !important;
+    border-top: 1px solid var(--gray-200) !important;
+    display: flex !important;
+    gap: 12px !important;
+    justify-content: flex-end !important;
+}
+
+/* ========================================
+   ALERTS & MESSAGES
+   ======================================== */
+
+.alert {
+    padding: 16px !important;
+    border-radius: 8px !important;
+    border-left: 4px solid !important;
+    margin-bottom: 20px !important;
+}
+
+.alert-success {
+    background: #d4edda !important;
+    color: #155724 !important;
+    border-left-color: var(--success) !important;
+}
+
+.alert-error,
+.alert-danger {
+    background: #f8d7da !important;
+    color: #721c24 !important;
+    border-left-color: var(--danger) !important;
+}
+
+.alert-info {
+    background: #d1ecf1 !important;
+    color: #0c5460 !important;
+    border-left-color: var(--info) !important;
+}
+
+.alert-warning {
+    background: #fff3cd !important;
+    color: #856404 !important;
+    border-left-color: var(--warning) !important;
+}
+
+/* ========================================
+   BADGES
+   ======================================== */
+
+.badge {
+    display: inline-block !important;
+    padding: 4px 12px !important;
+    border-radius: 20px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+}
+
+.badge-success {
+    background: rgba(67, 160, 71, 0.1) !important;
+    color: var(--success) !important;
+}
+
+.badge-danger {
+    background: rgba(229, 57, 53, 0.1) !important;
+    color: var(--danger) !important;
+}
+
+.badge-warning {
+    background: rgba(251, 140, 0, 0.1) !important;
+    color: var(--warning) !important;
+}
+
+.badge-info {
+    background: rgba(0, 151, 167, 0.1) !important;
+    color: var(--info) !important;
+}
+
+/* ========================================
+   IMAGES & MEDIA
+   ======================================== */
+
+img {
+    max-width: 100% !important;
+    height: auto !important;
+}
+
+.object-cover {
+    object-fit: cover !important;
+}
+
+.w-full { width: 100% !important; }
+.h-full { height: 100% !important; }
+.w-32 { width: 128px !important; }
+.h-32 { height: 128px !important; }
+
+/* ========================================
+   RESPONSIVE HELPERS
+   ======================================== */
+
+.d-none { display: none !important; }
+.d-block { display: block !important; }
+.d-md-block { display: block !important; }
+
+@media (max-width: 768px) {
+    .d-md-block {
+        display: none !important;
+    }
+    
+    .grid-cols-4 {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .grid-cols-2 {
+        grid-template-columns: 1fr !important;
+    }
+    
+    .px-4, .px-6, .px-8 {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+    }
+    
+    header {
+        padding: 20px 0 !important;
+    }
+    
+    h1 {
+        font-size: 24px !important;
+    }
+}

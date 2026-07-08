@@ -1,0 +1,81 @@
+{% extends "base/base.html" %}
+
+{% block title %}Customers - CAFE POS{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <header class="bg-white shadow">
+        <div class="max-w-7xl mx-auto py-6 px-4">
+            <h1 class="text-3xl font-bold text-gray-900">Customers</h1>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <!-- Messages -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="mb-4 p-4 rounded {% if message.tags == 'error' %}bg-red-100 text-red-800{% elif message.tags == 'success' %}bg-green-100 text-green-800{% else %}bg-blue-100 text-blue-800{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="mb-6">
+            <a href="{% url 'create_customer' %}" class="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700 font-medium">
+                + Add New Customer
+            </a>
+        </div>
+
+        {% if customers %}
+            <div class="bg-white shadow rounded-lg overflow-hidden">
+                <table class="min-w-full">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Photo</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Name</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Email</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Phone</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">City</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Loyalty Points</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Total Orders</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for customer in customers %}
+                            <tr class="border-t hover:bg-gray-50">
+                                <td class="px-6 py-3 text-sm">
+                                    <div class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
+                                        {% if customer.profile_image %}
+                                            <img src="{{ customer.profile_image.url }}" alt="{{ customer.name }}" class="w-full h-full object-cover">
+                                        {% else %}
+                                            <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 24 24">
+                                                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path>
+                                            </svg>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="px-6 py-3 text-sm font-medium">{{ customer.name }}</td>
+                                <td class="px-6 py-3 text-sm">{{ customer.email|default:"N/A" }}</td>
+                                <td class="px-6 py-3 text-sm">{{ customer.phone|default:"N/A" }}</td>
+                                <td class="px-6 py-3 text-sm">{{ customer.city|default:"N/A" }}</td>
+                                <td class="px-6 py-3 text-sm font-semibold">{{ customer.loyalty_points|default:"0" }} pts</td>
+                                <td class="px-6 py-3 text-sm">{{ customer.orders.count }}</td>
+                                <td class="px-6 py-3 text-sm space-x-2">
+                                    <a href="{% url 'edit_customer' customer.id %}" class="text-blue-600 hover:text-blue-800 font-medium">Edit</a>
+                                    <a href="{% url 'delete_customer' customer.id %}" class="text-red-600 hover:text-red-800 font-medium">Delete</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="bg-white shadow rounded-lg p-8 text-center">
+                <p class="text-gray-500 text-lg">No customers found.</p>
+                <a href="{% url 'create_customer' %}" class="text-blue-600 hover:text-blue-800 font-medium mt-2">Add your first customer</a>
+            </div>
+        {% endif %}
+    </main>
+</div>
+{% endblock %}
