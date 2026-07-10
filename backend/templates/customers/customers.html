@@ -3,29 +3,31 @@
 {% block title %}Customers - CAFE POS{% endblock %}
 
 {% block content %}
-<div style="max-width:1100px;">
-    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0;">Customers</h1>
-        <a href="{% url 'create_customer' %}" class="btn-primary" style="padding:10px 18px;font-size:14px;">+ Add Customer</a>
+<div class="page-shell">
+    <div class="page-header">
+        <h1 class="page-title">Customers</h1>
+        <div class="page-actions">
+            <a href="{% url 'create_customer' %}" class="btn-primary" style="padding:10px 18px;font-size:14px;">+ Add Customer</a>
+        </div>
     </div>
     <p style="font-size:14px;color:var(--muted);margin:0 0 20px;">Loyalty and contact details.</p>
 
-    <div style="display:flex;flex-direction:column;gap:10px;">
+    <div class="list-stack">
         {% for customer in customers %}
-            <div class="card" style="padding:16px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;" data-reveal>
-                <div style="display:flex;align-items:center;gap:12px;flex:1 1 200px;min-width:160px;">
+            <div class="card list-card" style="padding:16px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;" data-reveal>
+                <div class="list-card-main" style="display:flex;align-items:center;gap:12px;flex:1 1 200px;min-width:160px;">
                     <div style="width:42px;height:42px;border-radius:50%;flex-shrink:0;overflow:hidden;background:oklch(93% 0.035 35);display:flex;align-items:center;justify-content:center;color:var(--primary);font-weight:700;">
                         {% if customer.profile_image %}<img src="{{ customer.profile_image.url }}" alt="" style="width:100%;height:100%;object-fit:cover;">{% else %}{{ customer.first_name|first|upper }}{% endif %}
                     </div>
                     <div style="font-weight:600;font-size:15px;">{{ customer.name }}</div>
                 </div>
-                <div style="display:flex;flex-wrap:wrap;gap:18px;flex:2 1 320px;">
+                <div class="list-card-meta" style="display:flex;flex-wrap:wrap;gap:18px;flex:2 1 320px;">
                     <div><div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Phone</div><div style="font-size:14px;margin-top:2px;">{{ customer.phone|default:"—" }}</div></div>
                     <div><div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">City</div><div style="font-size:14px;margin-top:2px;">{{ customer.city|default:"—" }}</div></div>
                     <div><div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Loyalty</div><div style="font-size:14px;margin-top:2px;font-weight:600;color:var(--primary);">{{ customer.loyalty_points|default:"0" }} pts</div></div>
                     <div><div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Orders</div><div style="font-size:14px;margin-top:2px;">{{ customer.orders.count }}</div></div>
                 </div>
-                <div style="display:flex;align-items:center;gap:14px;margin-left:auto;">
+                <div class="list-card-actions" style="display:flex;align-items:center;gap:14px;margin-left:auto;">
                     <a href="{% url 'customer_detail' customer.id %}" style="font-size:13px;font-weight:600;">History</a>
                     <a href="{% url 'edit_customer' customer.id %}" style="font-size:13px;font-weight:600;">Edit</a>
                     <a href="{% url 'delete_customer' customer.id %}" style="font-size:13px;font-weight:600;color:var(--danger);">Delete</a>

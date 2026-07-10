@@ -3,17 +3,19 @@
 {% block title %}Orders - CAFE POS{% endblock %}
 
 {% block content %}
-<div style="max-width:1100px;">
-    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0;">Orders &amp; Bills</h1>
-        <a href="{% url 'create_order' %}" class="btn-primary" style="padding:10px 18px;font-size:14px;">+ New Order</a>
+<div class="page-shell">
+    <div class="page-header">
+        <h1 class="page-title">Orders &amp; Bills</h1>
+        <div class="page-actions">
+            <a href="{% url 'create_order' %}" class="btn-primary" style="padding:10px 18px;font-size:14px;">+ New Order</a>
+        </div>
     </div>
     <p style="font-size:14px;color:var(--muted);margin:0 0 20px;">Bill history — every order, its GST-inclusive total, payment status and invoice.</p>
 
-    <div style="display:flex;flex-direction:column;gap:10px;">
+    <div class="list-stack">
         {% for order in orders %}
-            <div class="card" style="padding:16px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;" data-reveal>
-                <div style="display:flex;align-items:center;gap:12px;flex:1 1 200px;min-width:160px;">
+            <div class="card list-card" style="padding:16px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;" data-reveal>
+                <div class="list-card-main" style="display:flex;align-items:center;gap:12px;flex:1 1 200px;min-width:160px;">
                     <div style="width:40px;height:40px;border-radius:10px;flex-shrink:0;overflow:hidden;background:repeating-linear-gradient(135deg,oklch(93% 0.035 35) 0px,oklch(93% 0.035 35) 6px,oklch(96% 0.02 35) 6px,oklch(96% 0.02 35) 12px);">
                         {% with fi=order.items.first %}{% if fi.product.image %}<img src="{{ fi.product.image.url }}" alt="" style="width:100%;height:100%;object-fit:cover;">{% endif %}{% endwith %}
                     </div>
@@ -22,7 +24,7 @@
                         <div style="font-size:13px;color:var(--muted);">{{ order.customer.name|default:"Guest" }}</div>
                     </div>
                 </div>
-                <div style="display:flex;flex-wrap:wrap;gap:18px;flex:2 1 260px;">
+                <div class="list-card-meta" style="display:flex;flex-wrap:wrap;gap:18px;flex:2 1 260px;">
                     <div>
                         <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Items</div>
                         <div style="font-size:14px;font-weight:500;margin-top:2px;">{{ order.items.count }}</div>
@@ -36,7 +38,7 @@
                         <span class="pill {% if order.payment_status == 'completed' %}pill-green{% elif order.payment_status == 'pending' or order.payment_status == 'initiated' %}pill-amber{% elif order.payment_status == 'failed' %}pill-red{% else %}pill-grey{% endif %}" style="margin-top:2px;display:inline-block;">{{ order.get_payment_status_display }}</span>
                     </div>
                 </div>
-                <div style="display:flex;align-items:center;gap:16px;margin-left:auto;">
+                <div class="list-card-actions" style="display:flex;align-items:center;gap:16px;margin-left:auto;">
                     <span class="pill {% if order.status == 'completed' %}pill-green{% elif order.status == 'pending' %}pill-amber{% elif order.status == 'cancelled' %}pill-red{% else %}pill-grey{% endif %}">{{ order.get_status_display }}</span>
                     <span style="font-weight:700;font-size:15px;">₹{{ order.total_amount|floatformat:2 }}</span>
                     <div style="display:flex;gap:12px;">

@@ -3,14 +3,14 @@
 {% block title %}Order Details - CAFE POS{% endblock %}
 
 {% block content %}
-<div style="max-width:900px;">
+<div class="page-shell">
     <a href="{% url 'orders' %}" style="font-size:13px;font-weight:600;">← Back to Orders</a>
     <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin:10px 0 20px;">
         <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0;">Order #{{ order.id|truncatechars:12 }}</h1>
         <span class="pill {% if order.status == 'completed' %}pill-green{% elif order.status == 'pending' %}pill-amber{% elif order.status == 'cancelled' %}pill-red{% else %}pill-grey{% endif %}">{{ order.get_status_display }}</span>
     </div>
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;">
+    <div class="cards-grid cards-grid-md" style="gap:20px;">
         <!-- Items -->
         <div class="card" style="padding:22px;">
             <h3 style="font-size:16px;font-weight:600;margin:0 0 14px;">Items</h3>

@@ -3,12 +3,12 @@
 {% block title %}Reports - CAFE POS{% endblock %}
 
 {% block content %}
-<div style="max-width:1100px;">
-    <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0 0 4px;">Reports</h1>
+<div class="page-shell">
+    <h1 class="page-title" style="margin-bottom:4px;">Reports</h1>
     <p style="font-size:14px;color:var(--muted);margin:0 0 22px;">Sales overview</p>
 
     <!-- Stat cards -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:22px;">
+    <div class="metric-grid">
         <div class="card card-hover" style="padding:20px;" data-reveal>
             <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">Today</div>
             <div class="font-serif" style="font-size:28px;font-weight:700;color:var(--primary);margin-top:4px;">₹{{ today_sales|floatformat:2 }}</div>
@@ -27,7 +27,7 @@
         </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;">
+    <div class="cards-grid cards-grid-md">
         <!-- Bar chart -->
         <div class="card" style="padding:22px;" data-reveal>
             <h3 style="font-size:16px;font-weight:600;margin:0 0 18px;">Sales by Period</h3>

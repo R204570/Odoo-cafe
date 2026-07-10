@@ -6,18 +6,21 @@
 {% block content %}
 <form id="csrf-form" style="display:none;">{% csrf_token %}</form>
 
-<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:18px;">
-    <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0;">New Order</h1>
-    <a href="{% url 'orders' %}" class="btn-ghost" style="padding:8px 16px;font-size:14px;">Cancel</a>
+<div class="page-shell page-shell-wide">
+<div class="page-header">
+    <h1 class="page-title">New Order</h1>
+    <div class="page-actions">
+        <a href="{% url 'orders' %}" class="btn-ghost" style="padding:8px 16px;font-size:14px;">Cancel</a>
+    </div>
 </div>
 
-<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;">
+<div class="split-layout split-layout-sidebar">
     <!-- Products -->
-    <div style="flex:1 1 380px;min-width:0;">
+    <div class="split-main" style="flex:1 1 380px;min-width:0;">
         <div class="card" style="padding:20px;">
             <h2 style="font-size:16px;font-weight:600;margin:0 0 16px;">Select Products</h2>
             {% if products %}
-                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;">
+                <div class="cards-grid cards-grid-sm" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;">
                     {% for product in products %}
                         <div class="card card-hover" data-product-id="{{ product.id }}" data-product-name="{{ product.name }}" data-product-price="{{ product.price }}" style="overflow:hidden;cursor:pointer;" onclick="addProduct(this)">
                             {% if product.image %}
@@ -39,7 +42,7 @@
     </div>
 
     <!-- Cart -->
-    <div style="flex:0 0 340px;max-width:100%;position:sticky;top:16px;">
+    <div class="split-side sticky-panel" style="flex:0 0 340px;max-width:100%;position:sticky;top:16px;">
         <div class="card" style="padding:20px;">
             <h2 style="font-size:16px;font-weight:600;margin:0 0 14px;">Current Order</h2>
             <div id="order-items" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;"></div>
@@ -87,6 +90,7 @@
             <button type="button" onclick="submitOrder()" class="btn-primary" style="width:100%;padding:14px;margin-top:16px;font-size:15px;">Create Order</button>
         </div>
     </div>
+</div>
 </div>
 
 <script>

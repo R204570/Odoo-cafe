@@ -9,21 +9,40 @@
         .main-area { margin-left: 0 !important; }
         .qr-card { break-inside: avoid; page-break-inside: avoid; }
     }
+
+    @media (max-width: 767px) {
+        .page-shell { padding: 0 0.8rem; }
+        .page-header { align-items: flex-start; }
+        .page-actions { width: 100%; justify-content: flex-start; }
+        .page-actions > * { width: 100%; }
+        .qr-generation-form { display: grid !important; grid-template-columns: 1fr; align-items: stretch; }
+        .qr-generation-info { width: 100%; }
+        .floor-filter-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+        .qr-card { padding: 16px; }
+        .qr-image-wrapper { min-height: 160px; }
+        .qr-card .qr-actions { display: grid; gap: 10px; }
+        .qr-card .qr-actions .qr-action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .qr-card .qr-actions .qr-action-row button { width: 100%; }
+        .qr-card .qr-actions .qr-action-row { grid-template-columns: 1fr; }
+        .qr-card .qr-actions a.btn-primary, .qr-card .qr-actions button { width: 100%; }
+    }
 </style>
 {% endblock %}
 
 {% block content %}
-<div style="max-width:1200px;">
-    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0;">Table QR Codes</h1>
-        <button onclick="window.print()" class="btn-ghost no-print" style="padding:10px 18px;font-size:14px;"><i class="fas fa-print"></i> Print all</button>
+<div class="page-shell page-shell-wide">
+    <div class="page-header">
+        <h1 class="page-title">Table QR Codes</h1>
+        <div class="page-actions">
+            <button onclick="window.print()" class="btn-ghost no-print" style="padding:10px 18px;font-size:14px;"><i class="fas fa-print"></i> Print all</button>
+        </div>
     </div>
     <p style="font-size:14px;color:var(--muted);margin:0 0 14px;">Customers scan these to order from their table.</p>
 
     <!-- QR generation -->
-    <form method="post" action="{% url 'generate_qr_codes' %}" class="card no-print" style="padding:16px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
+    <form method="post" action="{% url 'generate_qr_codes' %}" class="card no-print qr-generation-form" style="padding:16px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
         {% csrf_token %}
-        <div style="flex:1 1 300px;">
+        <div class="qr-generation-info" style="flex:1 1 300px;">
             <div class="field-label" style="margin-bottom:2px;">QR links auto-detected from your hosted address</div>
             <div style="font-weight:600;font-size:15px;color:var(--primary);word-break:break-all;">{{ qr_base_url }}<span style="color:var(--muted);font-weight:400;">/table/&lt;id&gt;/order/</span></div>
             <p style="font-size:12px;color:var(--muted);margin:6px 0 0;">Detected automatically from where the server is running (localhost is upgraded to your LAN IP so phones can reach it). To pin a public domain in production, set <code>QR_BASE_URL</code> in <code>.env</code>.</p>
@@ -31,14 +50,14 @@
         <button type="submit" class="btn-primary" style="padding:11px 20px;font-size:14px;"><i class="fas fa-qrcode"></i> Generate / Refresh all</button>
     </form>
 
-    <div class="card no-print" style="padding:14px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:8px;">
+    <div class="card no-print floor-filter-group" style="padding:14px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:8px;">
         <button onclick="filterByFloor(event,'')" class="floor-btn btn-primary active" style="padding:8px 16px;font-size:13px;">All Floors</button>
         {% for floor in floors %}
             <button onclick="filterByFloor(event,'{{ floor.id }}')" class="floor-btn btn-ghost" style="padding:8px 16px;font-size:13px;" data-floor="{{ floor.id }}">{{ floor.name }}</button>
         {% endfor %}
     </div>
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;" id="qr-grid">
+    <div class="cards-grid cards-grid-sm" id="qr-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;">
         {% for table in tables %}
             <div class="card qr-card" data-floor="{{ table.floor.id }}" style="padding:20px;text-align:center;">
                 <div style="padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:12px;">
@@ -46,7 +65,7 @@
                     <div class="font-serif" style="font-size:24px;font-weight:700;color:var(--primary);">Table #{{ table.table_number }}</div>
                     <div style="font-size:12px;color:var(--faint);margin-top:2px;">{{ table.seating_capacity }} seats</div>
                 </div>
-                <div style="background:var(--chip);border-radius:12px;padding:14px;height:180px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+                <div class="qr-image-wrapper" style="background:var(--chip);border-radius:12px;padding:14px;height:180px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
                     {% if table.qr_code %}
                         <img src="{{ table.qr_code.qr_data }}" alt="QR for table {{ table.table_number }}" style="max-width:100%;max-height:100%;object-fit:contain;">
                     {% else %}
@@ -54,11 +73,11 @@
                     {% endif %}
                 </div>
                 {% if table.qr_code %}
-                    <div class="no-print" style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="no-print qr-actions" style="gap:8px;">
                         <a href="{{ table.qr_code.qr_url }}" target="_blank" class="btn-primary" style="padding:8px;font-size:13px;">Preview</a>
-                        <div style="display:flex;gap:8px;">
-                            <button onclick="downloadQR('{{ table.floor.name }}-Table-{{ table.table_number }}', this)" class="btn-ghost" style="flex:1;padding:8px;font-size:13px;">Download</button>
-                            <button onclick="copyToClipboard('{{ table.qr_code.qr_url }}')" class="btn-ghost" style="flex:1;padding:8px;font-size:13px;">Copy URL</button>
+                        <div class="qr-action-row" style="gap:8px;">
+                            <button onclick="downloadQR('{{ table.floor.name }}-Table-{{ table.table_number }}', this)" class="btn-ghost" style="padding:8px;font-size:13px;">Download</button>
+                            <button onclick="copyToClipboard('{{ table.qr_code.qr_url }}')" class="btn-ghost" style="padding:8px;font-size:13px;">Copy URL</button>
                         </div>
                         <form method="post" action="{% url 'rotate_table_token' table.id %}" onsubmit="return confirm('Rotate this table’s token? Any previously printed QR for this table will stop working.')">
                             {% csrf_token %}

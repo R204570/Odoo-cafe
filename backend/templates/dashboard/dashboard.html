@@ -3,7 +3,7 @@
 {% block title %}Dashboard - CAFE POS{% endblock %}
 
 {% block content %}
-<div style="max-width:1200px;">
+<div class="page-shell page-shell-wide">
     <!-- Greeting -->
     <div style="margin-bottom:24px;" data-reveal>
         <h1 style="font-size:clamp(24px,4vw,30px);font-weight:600;margin:0 0 4px;">Good day, {{ user.get_full_name|default:user.username }}</h1>
@@ -11,7 +11,7 @@
     </div>
 
     <!-- Stat cards -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:22px;">
+    <div class="metric-grid">
         <div class="card card-hover" style="padding:20px;" data-reveal>
             <div style="width:36px;height:36px;border-radius:10px;background:oklch(93% 0.035 35);margin-bottom:12px;display:flex;align-items:center;justify-content:center;color:var(--primary);"><i class="fas fa-indian-rupee-sign"></i></div>
             <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">Today's Sales</div>
@@ -36,11 +36,11 @@
 
     <!-- Floors & Tables -->
     <div class="card" style="padding:22px;margin-bottom:20px;" data-reveal>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div class="section-head">
             <h3 style="font-size:17px;font-weight:600;margin:0;">Floors &amp; Tables</h3>
             <a href="{% url 'floors' %}" style="font-size:13px;font-weight:600;">Manage →</a>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">
+        <div class="cards-grid cards-grid-lg">
             {% for floor in floors %}
                 <div style="background:oklch(94% 0.02 70);border:1px solid var(--border);border-radius:14px;padding:16px;">
                     <div class="font-serif" style="font-weight:600;font-size:15px;margin-bottom:12px;">{{ floor.name }}</div>
@@ -69,7 +69,7 @@
 
     <!-- Recent Orders -->
     <div class="card" style="padding:22px;" data-reveal>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div class="section-head">
             <h3 style="font-size:17px;font-weight:600;margin:0;">Recent Orders</h3>
             <a href="{% url 'orders' %}" style="font-size:13px;font-weight:600;">View all →</a>
         </div>

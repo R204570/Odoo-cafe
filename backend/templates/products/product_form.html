@@ -3,12 +3,12 @@
 {% block title %}{% if action == 'edit' %}Edit Product{% else %}Create Product{% endif %} - CAFE POS{% endblock %}
 
 {% block content %}
-<div style="max-width:640px;">
+<div class="page-shell-narrow">
     <a href="{% url 'products' %}" style="font-size:13px;font-weight:600;">← Back to Products</a>
     <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:10px 0 20px;">{% if action == 'edit' %}Edit Product{% else %}New Product{% endif %}</h1>
 
     <div class="card" style="padding:24px;">
-        <form method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:18px;">
+        <form method="POST" enctype="multipart/form-data" class="form-card" style="display:flex;flex-direction:column;gap:18px;">
             {% csrf_token %}
             <div>
                 <label class="field-label" for="name">Product Name *</label>
@@ -23,7 +23,7 @@
                 {% if product.image %}<img src="{{ product.image.url }}" alt="" style="height:120px;width:120px;object-fit:cover;border-radius:12px;border:1px solid var(--border);margin-bottom:10px;">{% endif %}
                 <input class="field-input" type="file" name="image" id="image" accept="image/*">
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="field-grid-2">
                 <div>
                     <label class="field-label" for="price">Price (₹) *</label>
                     <input class="field-input" type="number" name="price" id="price" step="0.01" min="0" required value="{% if product %}{{ product.price }}{% endif %}" placeholder="0.00">
@@ -33,7 +33,7 @@
                     <input class="field-input" type="number" name="quantity" id="quantity" min="0" required value="{% if product %}{{ product.quantity_available }}{% else %}0{% endif %}">
                 </div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="field-grid-2">
                 <div>
                     <label class="field-label" for="sku">SKU</label>
                     <input class="field-input" type="text" name="sku" id="sku" value="{% if product %}{{ product.sku }}{% endif %}" placeholder="COFFEE-001">

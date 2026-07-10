@@ -3,12 +3,12 @@
 {% block title %}Transactions - CAFE POS{% endblock %}
 
 {% block content %}
-<div style="max-width:1150px;">
-    <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0;">Transactions</h1>
+<div class="page-shell page-shell-wide">
+    <h1 class="page-title">Transactions</h1>
     <p style="font-size:14px;color:var(--muted);margin:4px 0 20px;">Every payment and refund — your money movement ledger.</p>
 
     <!-- Summary -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px;">
+    <div class="metric-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));">
         <div class="card" style="padding:16px;">
             <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Collected</div>
             <div class="font-serif" style="font-size:24px;font-weight:700;color:var(--green);">₹{{ total_collected|floatformat:2 }}</div>

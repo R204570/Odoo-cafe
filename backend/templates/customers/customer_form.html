@@ -3,12 +3,12 @@
 {% block title %}{% if mode == "edit" %}Edit Customer{% else %}Add Customer{% endif %} - CAFE POS{% endblock %}
 
 {% block content %}
-<div style="max-width:640px;">
+<div class="page-shell-narrow">
     <a href="{% url 'customers' %}" style="font-size:13px;font-weight:600;">← Back to Customers</a>
     <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:10px 0 20px;">{% if mode == "edit" %}Edit Customer{% else %}Add Customer{% endif %}</h1>
 
     <div class="card" style="padding:24px;">
-        <form method="post" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:18px;">
+        <form method="post" enctype="multipart/form-data" class="form-card" style="display:flex;flex-direction:column;gap:18px;">
             {% csrf_token %}
             <div style="display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--border);padding-bottom:18px;">
                 <div style="width:80px;height:80px;border-radius:16px;overflow:hidden;background:oklch(93% 0.035 35);display:flex;align-items:center;justify-content:center;color:var(--primary);flex-shrink:0;">
@@ -19,7 +19,7 @@
                     <input class="field-input" type="file" id="profile_image" name="profile_image" accept="image/*">
                 </div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="field-grid-2">
                 <div>
                     <label class="field-label" for="first_name">First name *</label>
                     <input class="field-input" type="text" id="first_name" name="first_name" required value="{% if mode == "edit" %}{{ customer.first_name }}{% endif %}">
@@ -29,7 +29,7 @@
                     <input class="field-input" type="text" id="last_name" name="last_name" required value="{% if mode == "edit" %}{{ customer.last_name }}{% endif %}">
                 </div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="field-grid-2">
                 <div>
                     <label class="field-label" for="email">Email</label>
                     <input class="field-input" type="email" id="email" name="email" value="{% if mode == "edit" %}{{ customer.email }}{% endif %}" placeholder="customer@example.com">
@@ -43,7 +43,7 @@
                 <label class="field-label" for="address">Address</label>
                 <input class="field-input" type="text" id="address" name="address" value="{% if mode == "edit" %}{{ customer.address|default:'' }}{% endif %}" placeholder="Street address">
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+            <div class="field-grid-3">
                 <div>
                     <label class="field-label" for="city">City</label>
                     <input class="field-input" type="text" id="city" name="city" value="{% if mode == "edit" %}{{ customer.city|default:'' }}{% endif %}">
