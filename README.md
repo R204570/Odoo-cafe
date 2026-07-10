@@ -62,7 +62,7 @@ Business-critical logic is **server-authoritative** — the frontend can display
 ```bash
 # 1. Clone
 git clone <repository-url>
-cd Odoo-cafe
+cd Cafe-POS
 
 # 2. Virtual environment
 python -m venv venv
