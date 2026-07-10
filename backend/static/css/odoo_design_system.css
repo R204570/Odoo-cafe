@@ -5,12 +5,13 @@
    ============================================================================ */
 
 :root {
-  /* Odoo Color Palette */
-  --odoo-purple: #A24689;
-  --odoo-dark: #212529;
-  --odoo-slate: #666666;
-  --odoo-light-purple: #F8E5F0;
-  --odoo-light-grey: #F5F5F5;
+  /* Amber & Oak palette (retinted from the original Odoo purple so all
+     customer-facing pages match the app's design system) */
+  --odoo-purple: #B45E2E;      /* amber primary */
+  --odoo-dark: #2A211B;        /* espresso ink */
+  --odoo-slate: #6B5D52;       /* warm muted */
+  --odoo-light-purple: #F6E9DF; /* warm tint */
+  --odoo-light-grey: #FBF7F1;
   
   /* Spacing Scale */
   --spacing-xs: 0.25rem;

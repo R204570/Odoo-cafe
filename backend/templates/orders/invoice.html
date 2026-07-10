@@ -1,0 +1,98 @@
+{% extends "base/base.html" %}
+
+{% block title %}Invoice {{ order.invoice_number }} - CAFE POS{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        .sidebar, .mobile-bar, .no-print { display: none !important; }
+        .main-area { margin-left: 0 !important; padding: 0 !important; }
+        .invoice-sheet { box-shadow: none !important; border: none !important; margin: 0 !important; }
+        body { background: #fff !important; }
+    }
+    .inv-table th, .inv-table td { padding: 10px 12px; text-align: left; }
+    .inv-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); border-bottom: 1px solid var(--border); }
+    .inv-table td { border-bottom: 1px solid var(--border); font-size: 14px; }
+    .inv-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:760px;margin:0 auto;">
+    <div class="no-print" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <a href="{% url 'orders' %}" style="font-size:13px;font-weight:600;">← Back to Bills</a>
+        <button onclick="window.print()" class="btn-primary" style="padding:10px 18px;font-size:14px;"><i class="fas fa-print"></i> Print / Save PDF</button>
+    </div>
+
+    <div class="card invoice-sheet" style="padding:32px;">
+        <!-- Header -->
+        <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--border);padding-bottom:20px;">
+            <div>
+                <div class="font-serif" style="font-size:26px;font-weight:700;color:var(--primary);">☕ CAFE POS</div>
+                <div style="font-size:13px;color:var(--muted);margin-top:4px;">Tax Invoice</div>
+            </div>
+            <div style="text-align:right;font-size:13px;">
+                <div style="font-weight:700;font-size:15px;">{{ order.invoice_number }}</div>
+                <div style="color:var(--muted);margin-top:4px;">{{ order.created_at|date:"d M Y, H:i" }}</div>
+                <span class="pill {% if order.payment_status == 'completed' %}pill-green{% elif order.payment_status == 'failed' %}pill-red{% else %}pill-amber{% endif %}" style="margin-top:8px;display:inline-block;">{{ order.get_payment_status_display }}</span>
+            </div>
+        </div>
+
+        <!-- Bill to / table -->
+        <div style="display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;padding:20px 0;border-bottom:1px solid var(--border);">
+            <div>
+                <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Billed to</div>
+                <div style="font-weight:600;font-size:15px;margin-top:4px;">{{ order.customer.name|default:"Guest" }}</div>
+                {% if order.customer.phone %}<div style="font-size:13px;color:var(--muted);">{{ order.customer.phone }}</div>{% endif %}
+                {% if order.customer.email %}<div style="font-size:13px;color:var(--muted);">{{ order.customer.email }}</div>{% endif %}
+            </div>
+            <div style="text-align:right;">
+                {% if order.order_table %}
+                    <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Table</div>
+                    <div style="font-weight:600;font-size:15px;margin-top:4px;">#{{ order.order_table.table_number }}{% if order.floor %} · {{ order.floor.name }}{% endif %}</div>
+                {% endif %}
+                {% if order.payment_method %}<div style="font-size:13px;color:var(--muted);margin-top:6px;">Paid via {{ order.get_payment_method_display|default:order.payment_method }}</div>{% endif %}
+            </div>
+        </div>
+
+        <!-- Items -->
+        <table class="inv-table" style="width:100%;border-collapse:collapse;margin-top:8px;">
+            <thead>
+                <tr><th>#</th><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr>
+            </thead>
+            <tbody>
+                {% for item in order.items.all %}
+                    <tr>
+                        <td style="color:var(--muted);">{{ forloop.counter }}</td>
+                        <td>{{ item.product.name }}</td>
+                        <td class="num">{{ item.quantity }}</td>
+                        <td class="num">₹{{ item.price|floatformat:2 }}</td>
+                        <td class="num">₹{{ item.total_price|floatformat:2 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" style="text-align:center;color:var(--muted);">No items.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Totals -->
+        <div style="display:flex;justify-content:flex-end;margin-top:18px;">
+            <div style="width:100%;max-width:300px;display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--muted);"><span>Subtotal</span><span>₹{{ order.subtotal|default:"0.00"|floatformat:2 }}</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--muted);"><span>CGST (9%)</span><span>₹{{ order.cgst|floatformat:2 }}</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--muted);"><span>SGST (9%)</span><span>₹{{ order.sgst|floatformat:2 }}</span></div>
+                {% if order.discount > 0 %}
+                    <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--green);"><span>Loyalty discount{% if order.points_redeemed %} ({{ order.points_redeemed }} pts){% endif %}</span><span>-₹{{ order.discount|floatformat:2 }}</span></div>
+                {% endif %}
+                <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:700;border-top:2px solid var(--border);padding-top:10px;margin-top:2px;"><span>Grand Total</span><span style="color:var(--primary);">₹{{ order.total_amount|floatformat:2 }}</span></div>
+            </div>
+        </div>
+
+        {% if order.points_earned %}
+            <div style="margin-top:18px;background:var(--chip);border-radius:12px;padding:12px 14px;font-size:13px;">⭐ Earned <b>{{ order.points_earned }}</b> loyalty points on this bill.</div>
+        {% endif %}
+
+        <p style="text-align:center;font-size:12px;color:var(--faint);margin-top:24px;">This is a computer-generated invoice. GST @ 18% (CGST 9% + SGST 9%). Thank you for dining with us!</p>
+    </div>
+</div>
+{% endblock %}

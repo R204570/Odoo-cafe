@@ -3,81 +3,39 @@
 {% block title %}Confirm Refund - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gray-50">
-    <header class="bg-white shadow">
-        <div class="max-w-7xl mx-auto py-6 px-4">
-            <h1 class="text-3xl font-bold text-gray-900">Confirm Refund</h1>
+<div style="max-width:560px;margin:0 auto;">
+    <h1 style="font-size:clamp(22px,4vw,26px);font-weight:600;margin:0 0 16px;">Confirm Refund</h1>
+    <div class="card" style="padding:24px;">
+        <div style="background:oklch(95% 0.03 25);border:1px solid oklch(82% 0.08 25);color:oklch(45% 0.15 25);padding:.9rem 1rem;border-radius:12px;font-size:14px;margin-bottom:18px;">
+            You're about to refund <strong>₹{{ order.total_amount|floatformat:2 }}</strong> for order #{{ order.id|truncatechars:12 }}. This can't be undone.
         </div>
-    </header>
-
-    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-        <div class="max-w-2xl mx-auto">
-            <div class="bg-white shadow rounded-lg p-6">
-                <div class="mb-6 p-4 bg-red-50 border border-red-200 rounded">
-                    <p class="text-sm text-red-800">
-                        <strong>Warning:</strong> You are about to refund order #{{ order.id }} for ₹{{ order.total_amount|floatformat:2 }}. This action cannot be undone.
-                    </p>
-                </div>
-
-                <div class="mb-6 p-4 bg-gray-50 rounded">
-                    <h3 class="font-medium text-gray-900 mb-2">Order Information</h3>
-                    <dl class="space-y-2 text-sm">
-                        <div class="flex justify-between">
-                            <dt class="text-gray-600">Order ID:</dt>
-                            <dd class="font-medium">#{{ order.id }}</dd>
-                        </div>
-                        <div class="flex justify-between">
-                            <dt class="text-gray-600">Total Amount:</dt>
-                            <dd class="font-medium">₹{{ order.total_amount|floatformat:2 }}</dd>
-                        </div>
-                        <div class="flex justify-between">
-                            <dt class="text-gray-600">Order Date:</dt>
-                            <dd class="font-medium">{{ order.created_at|date:"M d, Y H:i" }}</dd>
-                        </div>
-                        {% if order.customer %}
-                            <div class="flex justify-between">
-                                <dt class="text-gray-600">Customer:</dt>
-                                <dd class="font-medium">{{ order.customer.name }}</dd>
-                            </div>
-                        {% endif %}
-                    </dl>
-                </div>
-
-                <form method="post" class="space-y-4">
-                    {% csrf_token %}
-                    
-                    <div>
-                        <label for="reason" class="block text-sm font-medium text-gray-700 mb-2">
-                            Refund Reason
-                        </label>
-                        <select name="reason" id="reason" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-600">
-                            <option value="">Select a reason</option>
-                            <option value="customer_request">Customer Request</option>
-                            <option value="order_mistake">Order Mistake</option>
-                            <option value="item_defective">Item Defective</option>
-                            <option value="duplicate_order">Duplicate Order</option>
-                            <option value="other">Other</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="notes" class="block text-sm font-medium text-gray-700 mb-2">
-                            Additional Notes
-                        </label>
-                        <textarea name="notes" id="notes" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-600"></textarea>
-                    </div>
-
-                    <div class="flex gap-4">
-                        <button type="submit" class="flex-1 bg-red-600 text-white py-2 rounded hover:bg-red-700 font-medium">
-                            Confirm Refund
-                        </button>
-                        <a href="{% url 'order_detail' order.id %}" class="flex-1 bg-gray-600 text-white py-2 rounded hover:bg-gray-700 font-medium text-center">
-                            Cancel
-                        </a>
-                    </div>
-                </form>
+        <div style="background:var(--chip);border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:14px;">
+            <div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);">Total</span><span style="font-weight:600;">₹{{ order.total_amount|floatformat:2 }}</span></div>
+            <div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);">Placed</span><span style="font-weight:600;">{{ order.created_at|date:"M d, Y H:i" }}</span></div>
+            {% if order.customer %}<div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);">Customer</span><span style="font-weight:600;">{{ order.customer.name }}</span></div>{% endif %}
+        </div>
+        <form method="post" style="display:flex;flex-direction:column;gap:16px;">
+            {% csrf_token %}
+            <div>
+                <label class="field-label" for="reason">Refund reason</label>
+                <select class="field-select" name="reason" id="reason">
+                    <option value="">Select a reason</option>
+                    <option value="customer_request">Customer Request</option>
+                    <option value="order_mistake">Order Mistake</option>
+                    <option value="item_defective">Item Defective</option>
+                    <option value="duplicate_order">Duplicate Order</option>
+                    <option value="other">Other</option>
+                </select>
             </div>
-        </div>
-    </main>
+            <div>
+                <label class="field-label" for="notes">Additional notes</label>
+                <textarea class="field-textarea" name="notes" id="notes" rows="3"></textarea>
+            </div>
+            <div style="display:flex;gap:12px;">
+                <button type="submit" style="flex:1;padding:.7rem;background:var(--danger);color:#fff;border:none;border-radius:12px;font-weight:700;cursor:pointer;font-family:inherit;">Confirm Refund</button>
+                <a href="{% url 'order_detail' order.id %}" class="btn-ghost" style="flex:1;padding:.7rem;">Cancel</a>
+            </div>
+        </form>
+    </div>
 </div>
 {% endblock %}

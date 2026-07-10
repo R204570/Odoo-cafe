@@ -24,6 +24,10 @@ ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv(
 # ============================================================================
 
 INSTALLED_APPS = [
+    # Local app placed first so its management command overrides (e.g. runserver,
+    # which we bind to 0.0.0.0 by default) take precedence over contrib apps.
+    'apps.frontend',
+
     # Django Default Apps
     'django.contrib.admin',
     'django.contrib.auth',
@@ -31,7 +35,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    
+
     # Third-party Apps
     'rest_framework',
     'rest_framework_simplejwt',
@@ -40,7 +44,7 @@ INSTALLED_APPS = [
     'django_extensions',
     'djoser',
     'drf_spectacular',
-    
+
     # Local Apps
     'apps.users',
     'apps.products',
@@ -49,7 +53,6 @@ INSTALLED_APPS = [
     'apps.analytics',
     'apps.audit',
     'apps.tables',
-    'apps.frontend',
 ]
 
 # ============================================================================
@@ -67,11 +70,12 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'cafe_project.middleware.SecurityHeadersMiddleware',
 ]
 
 # ============================================================================
@@ -115,7 +119,8 @@ DATABASES = {
         'ENGINE': config('DATABASE_ENGINE', default='django.db.backends.postgresql'),
         'NAME': config('DATABASE_NAME', default='CAFE'),
         'USER': config('DATABASE_USER', default='postgres'),
-        'PASSWORD': config('DATABASE_PASSWORD', default='Admin@123'),
+        # SECURITY: never ship a real password as a default. Set DATABASE_PASSWORD in .env.
+        'PASSWORD': config('DATABASE_PASSWORD', default=''),
         'HOST': config('DATABASE_HOST', default='localhost'),
         'PORT': config('DATABASE_PORT', default='5433'),
         'ATOMIC_REQUESTS': True,
@@ -241,16 +246,31 @@ SECURE_HSTS_SECONDS = config('SECURE_HSTS_SECONDS', default=31536000, cast=int)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = config('SECURE_HSTS_INCLUDE_SUBDOMAINS', default=True, cast=bool)
 SECURE_HSTS_PRELOAD = config('SECURE_HSTS_PRELOAD', default=True, cast=bool)
 
-# Security Headers
-SECURE_CONTENT_SECURITY_POLICY = {
-    'default-src': ("'self'",),
-    'script-src': ("'self'", "'unsafe-inline'"),
-    'style-src': ("'self'", "'unsafe-inline'"),
-}
-
+# Security Headers (real Django settings — the previous SECURE_CONTENT_SECURITY_POLICY /
+# SECURE_CONTENT_SECURITY_POLICY_NONCE_IN keys were NOT recognised by Django and did nothing).
 X_FRAME_OPTIONS = 'DENY'
-SECURE_BROWSER_XSS_FILTER = True
-SECURE_CONTENT_SECURITY_POLICY_NONCE_IN = ('script-src',)
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+
+# Cookie hardening
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+
+# Content-Security-Policy is emitted by cafe_project.middleware.SecurityHeadersMiddleware.
+# It whitelists the CDNs the templates actually load (Tailwind, Font Awesome, Google Fonts,
+# Razorpay checkout). Tighten these once assets are served locally.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com "
+    "https://cdnjs.cloudflare.com https://checkout.razorpay.com; "
+    "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
+    "font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; "
+    "img-src 'self' data: https:; "
+    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com; "
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com; "
+    "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+)
 
 # ============================================================================
 # CACHING
@@ -326,3 +346,12 @@ SPECTACULAR_SETTINGS = {
 
 RAZORPAY_KEY_ID = config('RAZORPAY_KEY_ID', default='')
 RAZORPAY_KEY_SECRET = config('RAZORPAY_KEY_SECRET', default='')
+# Secret configured in the Razorpay Dashboard (Settings → Webhooks). Used to verify the
+# X-Razorpay-Signature header on incoming webhooks. Leave empty to reject all webhooks.
+RAZORPAY_WEBHOOK_SECRET = config('RAZORPAY_WEBHOOK_SECRET', default='')
+
+# Base URL baked into table-ordering QR codes. Set this to the address customers'
+# phones can reach (LAN IP like http://192.168.1.5:8000 in dev, or your public
+# domain in prod). Leave empty to fall back to the request host / a value typed
+# on the QR Codes page.
+QR_BASE_URL = config('QR_BASE_URL', default='')

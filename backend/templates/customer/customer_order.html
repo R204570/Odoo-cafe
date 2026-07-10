@@ -1,213 +1,113 @@
 {% extends "base/base.html" %}
 
-{% block title %}Order - Cafe POS{% endblock %}
+{% block title %}Menu - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-pink-50 py-12 px-4">
-    <div class="max-w-7xl mx-auto">
-        
-        <!-- Modern Header -->
-        <div class="mb-12 text-center">
-            <h1 class="text-5xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">🍰 Order Menu</h1>
-            <p class="text-lg text-gray-600">Select your favorite items</p>
+<div style="max-width:1100px;margin:0 auto;padding:8px;">
+    <!-- Header -->
+    <div style="background:linear-gradient(140deg, oklch(23% 0.02 45), oklch(34% 0.05 40));color:#fff;border-radius:20px;padding:24px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+        <div>
+            <div class="font-serif" style="font-size:24px;font-weight:700;">☕ CAFE POS</div>
+            <div style="font-size:13px;opacity:.8;margin-top:2px;">Order from your table</div>
         </div>
-
-        <!-- Table Info Box (Premium Card Design) -->
         {% if table_info %}
-        <div class="mb-12 card-modern p-6 border-l-4 border-emerald-500">
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-lg font-bold text-gray-900 flex items-center space-x-2">
-                    <span class="text-2xl">📍</span>
-                    <span>Table Information</span>
-                </h3>
-                <span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm font-semibold">QR Scanned</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-lg p-4 border border-emerald-200">
-                    <p class="text-xs text-emerald-600 uppercase font-bold tracking-widest mb-2">🏢 Floor</p>
-                    <p class="text-3xl font-bold text-emerald-700">{{ table_info.floor }}</p>
-                </div>
-                <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-4 border border-blue-200">
-                    <p class="text-xs text-blue-600 uppercase font-bold tracking-widest mb-2">🪑 Table</p>
-                    <p class="text-3xl font-bold text-blue-700">#{{ table_info.number }}</p>
-                </div>
-                <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-4 border border-purple-200">
-                    <p class="text-xs text-purple-600 uppercase font-bold tracking-widest mb-2">👥 Seats</p>
-                    <p class="text-3xl font-bold text-purple-700">{{ table_info.seating_capacity }}</p>
-                </div>
+            <div style="text-align:right;">
+                <span class="pill" style="background:var(--primary);color:#fff;">Table {{ table_info.number }} · {{ table_info.floor }}</span>
+                <div style="font-size:12px;opacity:.75;margin-top:4px;">{{ table_info.seating_capacity }} seats</div>
             </div>
             <input type="hidden" id="table_id" value="{{ table_info.id }}">
             <input type="hidden" id="floor_id" value="{{ table_info.floor_id }}">
             <input type="hidden" id="table_token" value="{{ table_info.token }}">
-        </div>
         {% endif %}
+    </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            
-            <!-- Products Section -->
-            <div class="lg:col-span-3">
-                {% if products %}
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div style="display:grid;grid-template-columns:1fr;gap:20px;" class="menu-grid">
+        <!-- Products -->
+        <div>
+            {% if products %}
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;">
                     {% for product in products %}
-                    <div class="card-modern overflow-hidden flex flex-col h-full group">
-                        <!-- Product Image -->
-                        <div class="w-full h-40 bg-gradient-to-br from-purple-200 via-blue-200 to-pink-200 flex items-center justify-center overflow-hidden relative group-hover:scale-105 transition duration-300">
-                            <div class="text-6xl">
-                                {% if product.category %}
-                                    {% if "coffee" in product.category.name.lower %}☕{% elif "tea" in product.category.name.lower %}🍵{% elif "food" in product.category.name.lower %}🍽️{% elif "drink" in product.category.name.lower %}🥤{% else %}🍰{% endif %}
+                        <div class="card" style="overflow:hidden;display:flex;flex-direction:column;">
+                            <div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:44px;background:repeating-linear-gradient(135deg,oklch(93% 0.035 35) 0,oklch(93% 0.035 35) 10px,oklch(96% 0.02 35) 10px,oklch(96% 0.02 35) 20px);">
+                                {% if product.image %}<img src="{{ product.image.url }}" alt="" style="width:100%;height:100%;object-fit:cover;">{% else %}{% if product.category and "coffee" in product.category.name.lower %}☕{% elif product.category and "tea" in product.category.name.lower %}🍵{% elif product.category and "food" in product.category.name.lower %}🍽️{% else %}🍰{% endif %}{% endif %}
+                            </div>
+                            <div style="padding:14px;display:flex;flex-direction:column;flex-grow:1;">
+                                <h3 style="font-size:15px;font-weight:600;margin:0;">{{ product.name }}</h3>
+                                <p style="font-size:12px;color:var(--muted);margin:4px 0 8px;flex-grow:1;">{{ product.description|truncatewords:12 }}</p>
+                                <div class="font-serif" style="font-size:19px;font-weight:700;color:var(--primary);margin-bottom:10px;">₹{{ product.price|floatformat:2 }}</div>
+                                {% if product.quantity_available > 0 %}
+                                    <form method="post" style="display:flex;gap:8px;">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="add_to_cart">
+                                        <input type="hidden" name="product_id" value="{{ product.id }}">
+                                        <input type="number" name="quantity" value="1" min="1" max="{{ product.quantity_available }}" style="width:56px;padding:8px;border:1px solid var(--border);border-radius:10px;font-family:inherit;">
+                                        <button type="submit" class="btn-primary" style="flex:1;padding:8px;font-size:14px;">Add</button>
+                                    </form>
                                 {% else %}
-                                    🍰
+                                    <button disabled style="width:100%;padding:8px;background:var(--chip);color:var(--muted);border:none;border-radius:10px;font-weight:600;">Out of stock</button>
                                 {% endif %}
                             </div>
                         </div>
-
-                        <!-- Product Info -->
-                        <div class="p-5 flex flex-col flex-grow">
-                            <h3 class="text-lg font-bold text-gray-900 mb-2">{{ product.name }}</h3>
-                            <p class="text-gray-600 text-sm mb-3 flex-grow">{{ product.description }}</p>
-                            
-                            <!-- Stock Status -->
-                            {% if product.quantity_available > 0 %}
-                            <div class="text-emerald-600 text-sm font-semibold mb-3 flex items-center space-x-1">
-                                <i class="fas fa-check-circle"></i>
-                                <span>In Stock ({{ product.quantity_available }})</span>
-                            </div>
-                            {% else %}
-                            <div class="text-red-600 text-sm font-semibold mb-3 flex items-center space-x-1">
-                                <i class="fas fa-times-circle"></i>
-                                <span>Out of Stock</span>
-                            </div>
-                            {% endif %}
-
-                            <!-- Price -->
-                            <div class="mb-4">
-                                <span class="text-4xl font-bold text-transparent bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text">₹{{ product.price }}</span>
-                            </div>
-
-                            <!-- Add to Cart Form -->
-                            {% if product.quantity_available > 0 %}
-                            <form method="post" class="flex gap-2">
-                                {% csrf_token %}
-                                <input type="hidden" name="action" value="add_to_cart">
-                                <input type="hidden" name="product_id" value="{{ product.id }}">
-                                
-                                <input type="number" name="quantity" value="1" min="1" max="{{ product.quantity_available }}" class="w-16 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                                
-                                <button type="submit" class="flex-1 btn-primary text-white font-bold py-2 px-4 rounded-lg transition duration-200">
-                                    <i class="fas fa-shopping-cart mr-2"></i>Add
-                                </button>
-                            </form>
-                            {% else %}
-                            <button disabled class="w-full bg-gray-300 text-gray-500 font-bold py-2 px-4 rounded-lg cursor-not-allowed">
-                                Out of Stock
-                            </button>
-                            {% endif %}
-                        </div>
-                    </div>
                     {% endfor %}
                 </div>
-                {% else %}
-                <div class="card-modern p-12 text-center">
-                    <p class="text-gray-500 text-lg">📭 No products available</p>
-                </div>
-                {% endif %}
-            </div>
+            {% else %}
+                <div class="card" style="padding:40px;text-align:center;color:var(--muted);">No products available yet.</div>
+            {% endif %}
+        </div>
 
-            <!-- Cart Sidebar -->
-            <div class="lg:col-span-1">
-                <div class="card-modern p-6 sticky top-24 border-t-4 border-purple-500">
-                    <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center space-x-2">
-                        <i class="fas fa-shopping-cart text-purple-600"></i>
-                        <span>Cart</span>
-                    </h2>
-                    
-                    {% if cart %}
-                        <div class="mb-4 max-h-96 overflow-y-auto space-y-3">
-                            {% for product_id, quantity in cart.items %}
-                                {% for product in products %}
-                                    {% if product.id|stringformat:"s" == product_id %}
-                                    <div class="bg-gray-50 rounded-lg p-3 border border-gray-200">
-                                        <div class="flex justify-between mb-2">
-                                            <span class="font-semibold text-gray-900 text-sm">{{ product.name }}</span>
+        <!-- Cart -->
+        <div>
+            <div class="card" style="padding:20px;position:sticky;top:16px;">
+                <h2 style="font-size:17px;font-weight:600;margin:0 0 14px;">🛒 Your Cart</h2>
+                {% if cart %}
+                    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;max-height:340px;overflow-y:auto;">
+                        {% for product_id, quantity in cart.items %}
+                            {% for product in products %}
+                                {% if product.id|stringformat:"s" == product_id %}
+                                    <div style="background:var(--chip);border-radius:10px;padding:10px 12px;">
+                                        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                                            <span style="font-weight:600;font-size:13px;">{{ product.name }}</span>
                                             <form method="post" style="display:inline;">
                                                 {% csrf_token %}
                                                 <input type="hidden" name="action" value="remove_from_cart">
                                                 <input type="hidden" name="product_id" value="{{ product.id }}">
-                                                <button type="submit" class="text-red-600 hover:text-red-800 font-bold text-lg">×</button>
+                                                <button type="submit" style="background:none;border:none;color:var(--danger);font-weight:700;font-size:16px;cursor:pointer;line-height:1;">×</button>
                                             </form>
                                         </div>
-                                        <div class="text-gray-600 text-xs mb-1">
-                                            Qty: <span class="font-bold">{{ quantity }}</span>
-                                        </div>
-                                        <div class="text-purple-600 font-bold text-sm">
-                                            ₹{{ product.price|floatformat:2 }} × {{ quantity }} = ₹<span class="subtotal">{{ product.price|floatformat:2 }}</span>
-                                        </div>
+                                        <div style="font-size:12px;color:var(--muted);margin-top:4px;">Qty {{ quantity }} · ₹{{ product.price|floatformat:2 }}</div>
                                     </div>
-                                    {% endif %}
-                                {% endfor %}
+                                {% endif %}
                             {% endfor %}
-                        </div>
-
-                        <!-- Cart Total -->
-                        <div class="bg-gradient-to-br from-purple-50 to-pink-50 rounded-lg p-4 mb-6 border-2 border-purple-200">
-                            <div class="flex justify-between mb-2 text-sm">
-                                <span class="text-gray-700">Subtotal:</span>
-                                <span class="font-bold text-gray-900">₹{{ total_amount|floatformat:2 }}</span>
-                            </div>
-                            <div class="flex justify-between mb-3 text-sm">
-                                <span class="text-gray-700">Tax (0%):</span>
-                                <span class="font-bold text-gray-900">₹0.00</span>
-                            </div>
-                            <div class="border-t-2 border-purple-200 pt-3 flex justify-between">
-                                <span class="text-lg font-bold text-gray-900">Total:</span>
-                                <span class="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">₹{{ total_amount|floatformat:2 }}</span>
-                            </div>
-                        </div>
-
-                        <!-- Checkout Button -->
-                        {% if table_info %}
-                        <a href="{% url 'customer_checkout' %}?floor_id={{ table_info.floor_id }}&table_id={{ table_info.id }}" class="block w-full btn-primary text-white font-bold py-3 px-4 rounded-lg text-center transition mb-3 flex items-center justify-center space-x-2">
-                            <i class="fas fa-credit-card"></i>
-                            <span>Checkout</span>
-                        </a>
-                        {% else %}
-                        <a href="{% url 'customer_checkout' %}" class="block w-full btn-primary text-white font-bold py-3 px-4 rounded-lg text-center transition mb-3 flex items-center justify-center space-x-2">
-                            <i class="fas fa-credit-card"></i>
-                            <span>Checkout</span>
-                        </a>
-                        {% endif %}
-
-                        <!-- Clear Cart -->
-                        <form method="post">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="clear_cart">
-                            <button type="submit" class="w-full bg-red-100 hover:bg-red-200 text-red-700 font-bold py-2 px-4 rounded-lg transition flex items-center justify-center space-x-2">
-                                <i class="fas fa-trash"></i>
-                                <span>Clear Cart</span>
-                            </button>
-                        </form>
-
+                        {% endfor %}
+                    </div>
+                    <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
+                        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);"><span>Subtotal</span><span>₹{{ total_amount|floatformat:2 }}</span></div>
+                        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);"><span>GST ({{ gst_percent }}%)</span><span>₹{{ gst|floatformat:2 }}</span></div>
+                        <div style="display:flex;justify-content:space-between;font-size:17px;font-weight:700;"><span>Total</span><span style="color:var(--primary);">₹{{ gross_amount|floatformat:2 }}</span></div>
+                    </div>
+                    {% if table_info %}
+                        <a href="{% url 'customer_checkout' %}?floor_id={{ table_info.floor_id }}&table_id={{ table_info.id }}" class="btn-primary" style="display:block;text-align:center;padding:12px;margin-bottom:10px;">Checkout</a>
                     {% else %}
-                        <div class="text-center py-12">
-                            <div class="text-5xl mb-4">🛒</div>
-                            <p class="text-gray-500 text-lg mb-2 font-semibold">Your cart is empty</p>
-                            <p class="text-gray-400 text-sm">Add products to get started</p>
-                        </div>
+                        <a href="{% url 'customer_checkout' %}" class="btn-primary" style="display:block;text-align:center;padding:12px;margin-bottom:10px;">Checkout</a>
                     {% endif %}
-                </div>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="clear_cart">
+                        <button type="submit" class="btn-ghost" style="width:100%;padding:10px;color:var(--danger);">Clear cart</button>
+                    </form>
+                {% else %}
+                    <div style="text-align:center;padding:32px 0;color:var(--muted);">
+                        <div style="font-size:40px;margin-bottom:8px;">🛒</div>
+                        <p style="font-weight:600;margin:0;">Your cart is empty</p>
+                        <p style="font-size:13px;margin:4px 0 0;">Add items from the menu.</p>
+                    </div>
+                {% endif %}
             </div>
         </div>
     </div>
 </div>
 
-<script>
-// Calculate cart item subtotals
-document.querySelectorAll('[data-price][data-quantity]').forEach(function(el) {
-    const price = parseFloat(el.getAttribute('data-price'));
-    const quantity = parseInt(el.getAttribute('data-quantity'));
-    const subtotal = (price * quantity).toFixed(2);
-    el.querySelector('.subtotal').textContent = subtotal;
-});
-</script>
-
+<style>
+    @media (min-width: 860px) { .menu-grid { grid-template-columns: 1fr 320px; align-items: start; } }
+</style>
 {% endblock %}

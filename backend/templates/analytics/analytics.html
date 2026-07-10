@@ -1,83 +1,94 @@
 {% extends "base/base.html" %}
 
-{% block title %}Analytics - CAFE POS{% endblock %}
+{% block title %}Reports - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gray-50">
-    <header class="bg-white shadow">
-        <div class="max-w-7xl mx-auto py-6 px-4">
-            <h1 class="text-3xl font-bold text-gray-900">Analytics & Reports</h1>
-        </div>
-    </header>
+<div style="max-width:1100px;">
+    <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0 0 4px;">Reports</h1>
+    <p style="font-size:14px;color:var(--muted);margin:0 0 22px;">Sales overview</p>
 
-    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-        <!-- Key Metrics -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-            <div class="bg-white shadow rounded-lg p-6">
-                <h3 class="text-sm font-medium text-gray-700">Today's Sales</h3>
-                <p class="text-3xl font-bold text-blue-600 mt-2">${{ today_sales|floatformat:2 }}</p>
-            </div>
-            
-            <div class="bg-white shadow rounded-lg p-6">
-                <h3 class="text-sm font-medium text-gray-700">This Week</h3>
-                <p class="text-3xl font-bold text-green-600 mt-2">${{ week_sales|floatformat:2 }}</p>
-            </div>
-            
-            <div class="bg-white shadow rounded-lg p-6">
-                <h3 class="text-sm font-medium text-gray-700">This Month</h3>
-                <p class="text-3xl font-bold text-purple-600 mt-2">${{ month_sales|floatformat:2 }}</p>
-            </div>
-            
-            <div class="bg-white shadow rounded-lg p-6">
-                <h3 class="text-sm font-medium text-gray-700">Total Orders</h3>
-                <p class="text-3xl font-bold text-orange-600 mt-2">{{ total_orders }}</p>
-            </div>
+    <!-- Stat cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:22px;">
+        <div class="card card-hover" style="padding:20px;" data-reveal>
+            <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">Today</div>
+            <div class="font-serif" style="font-size:28px;font-weight:700;color:var(--primary);margin-top:4px;">₹{{ today_sales|floatformat:2 }}</div>
         </div>
+        <div class="card card-hover" style="padding:20px;" data-reveal>
+            <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">This Week</div>
+            <div class="font-serif" style="font-size:28px;font-weight:700;color:var(--green);margin-top:4px;">₹{{ week_sales|floatformat:2 }}</div>
+        </div>
+        <div class="card card-hover" style="padding:20px;" data-reveal>
+            <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">This Month</div>
+            <div class="font-serif" style="font-size:28px;font-weight:700;color:var(--amber);margin-top:4px;">₹{{ month_sales|floatformat:2 }}</div>
+        </div>
+        <div class="card card-hover" style="padding:20px;" data-reveal>
+            <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">Total Orders</div>
+            <div class="font-serif" style="font-size:28px;font-weight:700;color:var(--blue);margin-top:4px;">{{ total_orders }}</div>
+        </div>
+    </div>
 
-        <!-- Order Status Overview -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="bg-white shadow rounded-lg p-6">
-                <h3 class="text-lg font-medium text-gray-900 mb-4">Order Status</h3>
-                <div class="space-y-3">
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-600">Completed Orders</span>
-                        <span class="text-2xl font-bold text-green-600">{{ completed_orders }}</span>
-                    </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-600">Pending Orders</span>
-                        <span class="text-2xl font-bold text-yellow-600">{{ pending_orders }}</span>
-                    </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-600">Total Orders</span>
-                        <span class="text-2xl font-bold text-blue-600">{{ total_orders }}</span>
-                    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;">
+        <!-- Bar chart -->
+        <div class="card" style="padding:22px;" data-reveal>
+            <h3 style="font-size:16px;font-weight:600;margin:0 0 18px;">Sales by Period</h3>
+            <div style="display:flex;align-items:flex-end;justify-content:space-around;gap:16px;height:170px;" id="salesChart">
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;">
+                    <div class="sales-bar" data-val="{{ today_sales|floatformat:'0u' }}" style="width:100%;max-width:44px;border-radius:6px 6px 0 0;background:var(--primary);height:0;transition:height 1s var(--ease);"></div>
+                    <span style="font-size:11px;color:var(--muted);">Today</span>
                 </div>
-            </div>
-
-            <div class="bg-white shadow rounded-lg p-6">
-                <h3 class="text-lg font-medium text-gray-900 mb-4">Time Period Comparison</h3>
-                <div class="space-y-3">
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-600">Today</span>
-                        <span class="text-lg font-bold">${{ today_sales|floatformat:2 }}</span>
-                    </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-600">This Week</span>
-                        <span class="text-lg font-bold">${{ week_sales|floatformat:2 }}</span>
-                    </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-600">This Month</span>
-                        <span class="text-lg font-bold">${{ month_sales|floatformat:2 }}</span>
-                    </div>
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;">
+                    <div class="sales-bar" data-val="{{ week_sales|floatformat:'0u' }}" style="width:100%;max-width:44px;border-radius:6px 6px 0 0;background:oklch(56% 0.09 145);height:0;transition:height 1s var(--ease);"></div>
+                    <span style="font-size:11px;color:var(--muted);">Week</span>
+                </div>
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;">
+                    <div class="sales-bar" data-val="{{ month_sales|floatformat:'0u' }}" style="width:100%;max-width:44px;border-radius:6px 6px 0 0;background:oklch(70% 0.14 75);height:0;transition:height 1s var(--ease);"></div>
+                    <span style="font-size:11px;color:var(--muted);">Month</span>
                 </div>
             </div>
         </div>
 
-        <!-- Additional Info -->
-        <div class="mt-6 bg-white shadow rounded-lg p-6">
-            <h3 class="text-lg font-medium text-gray-900 mb-4">Quick Stats</h3>
-            <p class="text-gray-600">More detailed analytics coming soon. This page shows summary statistics of your CAFE POS system.</p>
+        <!-- Order status -->
+        <div class="card" style="padding:22px;" data-reveal>
+            <h3 style="font-size:16px;font-weight:600;margin:0 0 18px;">Order Status</h3>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span style="color:var(--muted);">Completed</span>
+                    <span class="font-serif" style="font-size:22px;font-weight:700;color:var(--green);">{{ completed_orders }}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span style="color:var(--muted);">Pending</span>
+                    <span class="font-serif" style="font-size:22px;font-weight:700;color:var(--amber);">{{ pending_orders }}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:12px;">
+                    <span style="color:var(--muted);">Total</span>
+                    <span class="font-serif" style="font-size:22px;font-weight:700;color:var(--primary);">{{ total_orders }}</span>
+                </div>
+            </div>
         </div>
-    </main>
+    </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var bars = Array.prototype.slice.call(document.querySelectorAll('.sales-bar'));
+        var max = Math.max.apply(null, bars.map(function (b) { return parseFloat(b.getAttribute('data-val')) || 0; }));
+        var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function draw() {
+            bars.forEach(function (b) {
+                var v = parseFloat(b.getAttribute('data-val')) || 0;
+                var pct = max > 0 ? Math.max(4, (v / max) * 100) : 0;
+                b.style.height = pct + '%';
+            });
+        }
+        if (prefersReduced) { draw(); return; }
+        var chart = document.getElementById('salesChart');
+        if (!chart || !('IntersectionObserver' in window)) { draw(); return; }
+        var obs = new IntersectionObserver(function (e) {
+            if (e[0].isIntersecting) { draw(); obs.disconnect(); }
+        }, { threshold: 0.3 });
+        obs.observe(chart);
+    })();
+</script>
 {% endblock %}

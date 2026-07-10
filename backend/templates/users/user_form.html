@@ -1,97 +1,63 @@
 {% extends "base/base.html" %}
 
-{% block title %}User Form - CAFE POS{% endblock %}
+{% block title %}{% if mode == "edit" %}Edit User{% else %}Create User{% endif %} - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gray-50">
-    <header class="bg-white shadow">
-        <div class="max-w-7xl mx-auto py-6 px-4">
-            <h1 class="text-3xl font-bold text-gray-900">
-                {% if mode == "edit" %}Edit User{% else %}Create New User{% endif %}
-            </h1>
-        </div>
-    </header>
+<div style="max-width:640px;">
+    <a href="{% url 'users' %}" style="font-size:13px;font-weight:600;">← Back to Users</a>
+    <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:10px 0 20px;">{% if mode == "edit" %}Edit User{% else %}Create User{% endif %}</h1>
 
-    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-        <div class="bg-white shadow rounded-lg p-6">
-            <div class="mb-6">
-                <a href="{% url 'users' %}" class="text-blue-600 hover:text-blue-800 font-medium">Back to Users</a>
+    <div class="card" style="padding:24px;">
+        <form method="post" style="display:flex;flex-direction:column;gap:18px;">
+            {% csrf_token %}
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div>
+                    <label class="field-label" for="username">Username</label>
+                    <input class="field-input" type="text" id="username" name="username" value="{% if mode == "edit" %}{{ user.username }}{% endif %}" {% if mode == "edit" %}readonly{% else %}required{% endif %}>
+                </div>
+                <div>
+                    <label class="field-label" for="email">Email</label>
+                    <input class="field-input" type="email" id="email" name="email" required value="{% if mode == "edit" %}{{ user.email }}{% endif %}">
+                </div>
             </div>
-
-            {% if messages %}
-                {% for message in messages %}
-                    <div class="mb-4 p-4 rounded bg-red-100 text-red-800">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-
-            <form method="post" class="space-y-6">
-                {% csrf_token %}
-
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
                 <div>
-                    <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
-                    <input type="text" id="username" name="username" 
-                           value="{% if mode == "edit" %}{{ user.username }}{% endif %}"
-                           {% if mode == "edit" %}readonly{% else %}required{% endif %}
-                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3">
+                    <label class="field-label" for="first_name">First name</label>
+                    <input class="field-input" type="text" id="first_name" name="first_name" value="{% if mode == "edit" %}{{ user.first_name }}{% endif %}">
                 </div>
-
                 <div>
-                    <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
-                    <input type="email" id="email" name="email" required
-                           value="{% if mode == "edit" %}{{ user.email }}{% endif %}"
-                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3">
+                    <label class="field-label" for="last_name">Last name</label>
+                    <input class="field-input" type="text" id="last_name" name="last_name" value="{% if mode == "edit" %}{{ user.last_name }}{% endif %}">
                 </div>
-
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
                 <div>
-                    <label for="first_name" class="block text-sm font-medium text-gray-700">First Name</label>
-                    <input type="text" id="first_name" name="first_name"
-                           value="{% if mode == "edit" %}{{ user.first_name }}{% endif %}"
-                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3">
+                    <label class="field-label" for="password">Password</label>
+                    <input class="field-input" type="password" id="password" name="password" {% if mode != "edit" %}required{% endif %} placeholder="{% if mode == "edit" %}Leave blank to keep current{% else %}Min 8 characters{% endif %}">
                 </div>
-
                 <div>
-                    <label for="last_name" class="block text-sm font-medium text-gray-700">Last Name</label>
-                    <input type="text" id="last_name" name="last_name"
-                           value="{% if mode == "edit" %}{{ user.last_name }}{% endif %}"
-                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3">
+                    <label class="field-label" for="role">Role</label>
+                    <select class="field-select" name="role" id="role">
+                        <option value="staff" {% if user.role == 'staff' or not user.role %}selected{% endif %}>Staff Member</option>
+                        <option value="kitchen" {% if user.role == 'kitchen' %}selected{% endif %}>Kitchen Staff</option>
+                        <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Administrator</option>
+                    </select>
                 </div>
-
-                <div>
-                    <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
-                    <input type="password" id="password" name="password" 
-                           {% if mode != "edit" %}required{% endif %}
-                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3"
-                           placeholder="{% if mode == "edit" %}Leave blank to keep current{% else %}Min 8 characters{% endif %}">
-                </div>
-
-                <div class="border-t pt-6">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Permissions</h3>
-                    
-                    <div class="flex items-center">
-                        <input type="checkbox" id="is_staff" name="is_staff" 
-                               {% if mode == "edit" and user.is_staff %}checked{% endif %}
-                               class="h-4 w-4 border-gray-300 rounded">
-                        <label for="is_staff" class="ml-2 block text-sm text-gray-700">Staff User (Admin Access)</label>
-                    </div>
-
-                    <div class="flex items-center mt-4">
-                        <input type="checkbox" id="is_active" name="is_active" 
-                               {% if mode != "edit" or user.is_active %}checked{% endif %}
-                               class="h-4 w-4 border-gray-300 rounded">
-                        <label for="is_active" class="ml-2 block text-sm text-gray-700">Active User</label>
-                    </div>
-                </div>
-
-                <div class="flex justify-end space-x-4 pt-6 border-t">
-                    <a href="{% url 'users' %}" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50">
-                        Cancel
-                    </a>
-                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
-                        {% if mode == "edit" %}Update User{% else %}Create User{% endif %}
-                    </button>
-                </div>
-            </form>
-        </div>
-    </main>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:16px;display:flex;flex-direction:column;gap:12px;">
+                <div style="font-size:13px;font-weight:600;color:var(--ink);">Permissions</div>
+                <label style="display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;">
+                    <input type="checkbox" id="is_staff" name="is_staff" {% if mode == "edit" and user.is_staff %}checked{% endif %}> Staff user (admin access)
+                </label>
+                <label style="display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;">
+                    <input type="checkbox" id="is_active" name="is_active" {% if mode != "edit" or user.is_active %}checked{% endif %}> Active user
+                </label>
+            </div>
+            <div style="display:flex;gap:12px;padding-top:8px;border-top:1px solid var(--border);">
+                <button type="submit" class="btn-primary" style="flex:1;padding:.7rem;">{% if mode == "edit" %}Update User{% else %}Create User{% endif %}</button>
+                <a href="{% url 'users' %}" class="btn-ghost" style="flex:1;padding:.7rem;">Cancel</a>
+            </div>
+        </form>
+    </div>
 </div>
 {% endblock %}

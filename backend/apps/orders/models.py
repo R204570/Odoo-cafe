@@ -7,6 +7,9 @@ import uuid
 from django.db import models
 from django.core.validators import MinValueValidator
 
+# GST applied on every bill: 18% total, split as 9% CGST + 9% SGST.
+GST_RATE = 0.18
+
 
 class Customer(models.Model):
     """Customer Model with loyalty points"""
@@ -110,6 +113,13 @@ class Order(models.Model):
     payment_method = models.CharField(max_length=50, choices=PAYMENT_METHOD_CHOICES, blank=True, null=True)
     razorpay_order_id = models.CharField(max_length=100, blank=True, null=True)
     razorpay_payment_id = models.CharField(max_length=100, blank=True, null=True)
+
+    # Loyalty program (earn 10% of amount spent as points, 1 point = ₹1 discount)
+    points_redeemed = models.IntegerField(default=0)   # points spent as discount on this order
+    points_earned = models.IntegerField(default=0)     # points awarded for this order once paid
+    loyalty_processed = models.BooleanField(default=False)  # guard so award/redeem runs only once
+    stock_deducted = models.BooleanField(default=False)  # guard so stock is reduced only once
+
     notes = models.TextField(blank=True, null=True)
     receipt_image = models.ImageField(upload_to='orders/', blank=True, null=True, help_text='Order receipt or document image')
     
@@ -128,17 +138,37 @@ class Order(models.Model):
         return dict(self.PAYMENT_STATUS_CHOICES).get(self.payment_status, self.payment_status)
     
     def calculate_totals(self):
-        """Recalculate order totals"""
+        """Recalculate order totals with 18% GST (9% CGST + 9% SGST)."""
         items = self.orderitem_set.all()
         self.subtotal = sum(float(item.price) * item.quantity for item in items)
-        self.tax = float(self.subtotal) * 0.1  # 10% tax
+        self.tax = round(float(self.subtotal) * GST_RATE, 2)  # 18% GST
         self.total_amount = float(self.subtotal) + float(self.tax) - float(self.discount)
         return self.total_amount
-    
+
     @property
     def items(self):
         """Get order items"""
         return self.orderitem_set.all()
+
+    # --- GST / invoice helpers -------------------------------------------
+    @property
+    def cgst(self):
+        """Central GST — half of the total GST (9%)."""
+        return round(float(self.tax) / 2, 2)
+
+    @property
+    def sgst(self):
+        """State GST — half of the total GST (9%)."""
+        return round(float(self.tax) / 2, 2)
+
+    @property
+    def gst_percent(self):
+        return int(GST_RATE * 100)
+
+    @property
+    def invoice_number(self):
+        """Human-facing invoice reference."""
+        return self.order_number or f"INV-{str(self.id)[:8].upper()}"
 
 
 class OrderItem(models.Model):

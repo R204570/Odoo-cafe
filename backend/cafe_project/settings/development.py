@@ -8,15 +8,16 @@ from .base import *
 DEBUG = True
 ALLOWED_HOSTS = ['*']
 
-# Database - Development (PostgreSQL)
+# Database - Development (PostgreSQL). Values come from .env; the defaults keep a
+# zero-config local run working but should not contain real production credentials.
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'cafe_db',
-        'USER': 'postgres',
-        'PASSWORD': 'Admin@123',
-        'HOST': 'localhost',
-        'PORT': '5432',
+        'ENGINE': config('DATABASE_ENGINE', default='django.db.backends.postgresql'),
+        'NAME': config('DATABASE_NAME', default='cafe_db'),
+        'USER': config('DATABASE_USER', default='postgres'),
+        'PASSWORD': config('DATABASE_PASSWORD', default='postgres'),
+        'HOST': config('DATABASE_HOST', default='localhost'),
+        'PORT': config('DATABASE_PORT', default='5432'),
     }
 }
 

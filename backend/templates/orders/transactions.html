@@ -1,0 +1,70 @@
+{% extends "base/base.html" %}
+
+{% block title %}Transactions - CAFE POS{% endblock %}
+
+{% block content %}
+<div style="max-width:1150px;">
+    <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0;">Transactions</h1>
+    <p style="font-size:14px;color:var(--muted);margin:4px 0 20px;">Every payment and refund — your money movement ledger.</p>
+
+    <!-- Summary -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px;">
+        <div class="card" style="padding:16px;">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Collected</div>
+            <div class="font-serif" style="font-size:24px;font-weight:700;color:var(--green);">₹{{ total_collected|floatformat:2 }}</div>
+        </div>
+        <div class="card" style="padding:16px;">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Refunded</div>
+            <div class="font-serif" style="font-size:24px;font-weight:700;color:var(--danger);">₹{{ total_refunded|floatformat:2 }}</div>
+        </div>
+        <div class="card" style="padding:16px;">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Net revenue</div>
+            <div class="font-serif" style="font-size:24px;font-weight:700;color:var(--primary);">₹{{ net_revenue|floatformat:2 }}</div>
+        </div>
+        <div class="card" style="padding:16px;">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">GST collected</div>
+            <div class="font-serif" style="font-size:24px;font-weight:700;">₹{{ gst_collected|floatformat:2 }}</div>
+        </div>
+        <div class="card" style="padding:16px;">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Transactions</div>
+            <div class="font-serif" style="font-size:24px;font-weight:700;">{{ txn_count }}</div>
+        </div>
+    </div>
+
+    <!-- Ledger -->
+    <div style="overflow-x:auto;">
+    <div style="display:flex;flex-direction:column;gap:8px;min-width:640px;">
+        <div style="display:flex;gap:12px;padding:0 16px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">
+            <span style="flex:1 1 160px;">Invoice</span>
+            <span style="flex:1 1 140px;">Customer</span>
+            <span style="flex:0 0 120px;">Date</span>
+            <span style="flex:0 0 100px;">Method</span>
+            <span style="flex:0 0 90px;text-align:right;">Amount</span>
+            <span style="flex:0 0 90px;text-align:center;">Status</span>
+            <span style="flex:0 0 60px;"></span>
+        </div>
+        {% for t in transactions %}
+            <div class="card" style="padding:12px 16px;display:flex;gap:12px;align-items:center;" data-reveal>
+                <span style="flex:1 1 160px;font-weight:600;font-size:14px;">{{ t.invoice_number }}</span>
+                <span style="flex:1 1 140px;font-size:13px;color:var(--muted);">{{ t.customer.name|default:"Guest" }}</span>
+                <span style="flex:0 0 120px;font-size:13px;">{{ t.updated_at|date:"M d, H:i" }}</span>
+                <span style="flex:0 0 100px;font-size:13px;text-transform:capitalize;">{{ t.payment_method|default:"—" }}</span>
+                <span style="flex:0 0 90px;text-align:right;font-weight:700;font-size:14px;{% if t.payment_status == 'refunded' %}color:var(--danger);text-decoration:line-through;{% endif %}">₹{{ t.total_amount|floatformat:2 }}</span>
+                <span style="flex:0 0 90px;text-align:center;"><span class="pill {% if t.payment_status == 'completed' %}pill-green{% else %}pill-grey{% endif %}">{{ t.get_payment_status_display }}</span></span>
+                <span style="flex:0 0 60px;text-align:right;"><a href="{% url 'order_invoice' t.id %}" style="font-size:13px;font-weight:600;">Bill</a></span>
+            </div>
+        {% empty %}
+            <div class="card" style="padding:40px;text-align:center;color:var(--muted);">No transactions yet.</div>
+        {% endfor %}
+    </div>
+    </div>
+
+    {% if is_paginated %}
+        <div style="display:flex;justify-content:center;gap:8px;margin-top:20px;align-items:center;">
+            {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="card" style="padding:6px 14px;font-weight:600;">Previous</a>{% endif %}
+            <span style="font-size:13px;color:var(--muted);">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="card" style="padding:6px 14px;font-weight:600;">Next</a>{% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

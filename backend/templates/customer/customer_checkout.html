@@ -1,316 +1,326 @@
 {% extends "base/base.html" %}
-{% load static %}
 
-{% block title %}Checkout - Cafe POS{% endblock %}
-
-{% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/odoo_design_system.css' %}">
-<link rel="stylesheet" href="{% static 'css/global-styling.css' %}">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-    body {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        background: linear-gradient(135deg, #F8E5F0 0%, #E5F0F5 100%);
-    }
-    
-    .card-modern {
-        background: #FFFFFF;
-        border-radius: 12px;
-        padding: 24px;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        transition: all 0.3s ease;
-    }
-    
-    .card-modern:hover {
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-    }
-    
-    .grid {
-        display: grid;
-    }
-    
-    .grid-cols-1 {
-        grid-template-columns: 1fr;
-    }
-    
-    .grid-cols-3 {
-        grid-template-columns: repeat(3, 1fr);
-    }
-    
-    .gap-4 {
-        gap: 16px;
-    }
-    
-    .gap-6 {
-        gap: 24px;
-    }
-    
-    .gap-8 {
-        gap: 32px;
-    }
-    
-    @media (max-width: 1024px) {
-        .grid-cols-3 {
-            grid-template-columns: 1fr;
-        }
-        .lg\:col-span-3 {
-            grid-column: span 1;
-        }
-        .lg\:col-span-1 {
-            grid-column: span 1;
-        }
-    }
-</style>
-{% endblock %}
+{% block title %}Checkout - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-pink-50 py-12 px-4">
-    <div class="max-w-7xl mx-auto">
-        
-        <!-- Modern Header -->
-        <div class="mb-12 text-center">
-            <h1 class="text-5xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">📋 Checkout</h1>
-            <p class="text-lg text-gray-600">Enter your details and complete payment</p>
-        </div>
+<div style="max-width:960px;margin:0 auto;padding:8px;">
+    <h1 style="font-size:clamp(24px,4vw,30px);font-weight:600;margin:0 0 4px;text-align:center;">Checkout</h1>
+    <p style="text-align:center;color:var(--muted);margin:0 0 22px;">Enter your details and choose payment</p>
 
-        <!-- Messages -->
-        {% if messages %}
-        <div class="mb-8">
-            {% for message in messages %}
-            <div class="card-modern border-l-4 border-emerald-500 bg-emerald-50 text-emerald-800">
-                <i class="fas fa-check-circle mr-2"></i>{{ message }}
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
+    <div style="display:grid;grid-template-columns:1fr;gap:20px;" class="checkout-grid">
+        <!-- Form -->
+        <div>
+            <form method="post" id="checkout-form" class="card" style="padding:22px;display:flex;flex-direction:column;gap:18px;">
+                {% csrf_token %}
+                {% if table_info_obj %}
+                    <input type="hidden" name="floor" value="{{ table_info_obj.floor_id }}">
+                    <input type="hidden" name="table" value="{{ table_info_obj.id }}">
+                {% endif %}
 
-        <!-- Table Info Box (Premium Card Design) -->
-        {% if request.session.table_info %}
-        <div class="mb-12 card-modern p-6 border-l-4 border-emerald-500">
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-lg font-bold text-gray-900 flex items-center space-x-2">
-                    <span class="text-2xl">📍</span>
-                    <span>Your Table Details (From QR Code)</span>
-                </h3>
-                <span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm font-semibold">✓ Located</span>
-            </div>
-            <div class="grid grid-cols-3 gap-4">
-                <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-lg p-4 border border-emerald-200">
-                    <p class="text-xs text-emerald-600 uppercase font-bold tracking-widest mb-2">🏢 Floor</p>
-                    <p class="text-3xl font-bold text-emerald-700">{{ request.session.table_info.floor }}</p>
+                <h2 style="font-size:16px;font-weight:600;margin:0;">Your Information</h2>
+
+                <!-- Phone first: it's the loyalty key -->
+                <div>
+                    <label class="field-label" for="phone">Phone number *</label>
+                    <input class="field-input" type="tel" id="phone" name="phone" required placeholder="e.g. 9876543210" autocomplete="tel">
+                    <p id="phone-hint" style="font-size:12px;color:var(--muted);margin:6px 0 0;">We use this to save &amp; apply your loyalty points.</p>
                 </div>
-                <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-4 border border-blue-200">
-                    <p class="text-xs text-blue-600 uppercase font-bold tracking-widest mb-2">🪑 Table</p>
-                    <p class="text-3xl font-bold text-blue-700">#{{ request.session.table_info.number }}</p>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                    <div><label class="field-label" for="first_name">First name *</label><input class="field-input" type="text" id="first_name" name="first_name" required placeholder="John"></div>
+                    <div><label class="field-label" for="last_name">Last name</label><input class="field-input" type="text" id="last_name" name="last_name" placeholder="Doe"></div>
                 </div>
-                <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-4 border border-purple-200">
-                    <p class="text-xs text-purple-600 uppercase font-bold tracking-widest mb-2">👥 Seating</p>
-                    <p class="text-3xl font-bold text-purple-700">{{ request.session.table_info.seating }} Seats</p>
+                <div><label class="field-label" for="email">Email <span style="color:var(--faint);font-weight:400;">(optional)</span></label><input class="field-input" type="email" id="email" name="email" placeholder="john@example.com"></div>
+
+                <!-- Loyalty panel: appears when a returning customer is recognised -->
+                <div id="loyalty-panel" style="display:none;background:linear-gradient(140deg, oklch(96% 0.04 80), oklch(93% 0.07 70));border:1px solid var(--border);border-radius:14px;padding:16px;">
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                        <span style="font-size:22px;">⭐</span>
+                        <div>
+                            <div style="font-weight:700;font-size:15px;">Welcome back<span id="loyalty-name"></span>!</div>
+                            <div style="font-size:13px;color:var(--muted);">You have <b id="loyalty-points">0</b> points (<span id="loyalty-value">₹0</span> value).</div>
+                        </div>
+                    </div>
+                    <label id="loyalty-toggle-row" style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:14px;padding:10px;border-radius:10px;background:var(--card);border:1px solid var(--border);">
+                        <input type="checkbox" id="use_points" name="use_points" value="1" style="margin-top:3px;">
+                        <span>Use my points on this order <span style="color:var(--muted);">— redeem up to <b id="loyalty-redeemable">₹0</b> off (1 point = ₹1)</span></span>
+                    </label>
                 </div>
-            </div>
-        </div>
-        {% endif %}
 
-        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            
-            <!-- Checkout Form -->
-            <div class="lg:col-span-3">
-                <div class="card-modern">
-                    <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center space-x-2">
-                        <i class="fas fa-user text-purple-600"></i>
-                        <span>Your Information</span>
-                    </h2>
-                    
-                    <form method="post" class="space-y-6">
-                        {% csrf_token %}
-                        
-                        <!-- Hidden table info fields (from QR code if available) -->
-                        {% if table_info_obj %}
-                        <input type="hidden" name="floor" value="{{ table_info_obj.floor_id }}">
-                        <input type="hidden" name="table" value="{{ table_info_obj.id }}">
-                        {% endif %}
-                        
-                        <!-- Name Section -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="form-group">
-                                <label class="block text-sm font-semibold text-gray-900 mb-2">First Name *</label>
-                                <input type="text" name="first_name" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="John">
-                            </div>
-                            <div class="form-group">
-                                <label class="block text-sm font-semibold text-gray-900 mb-2">Last Name *</label>
-                                <input type="text" name="last_name" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Doe">
-                            </div>
+                <div style="background:var(--chip);border-radius:14px;padding:16px;">
+                    <h3 style="font-size:14px;font-weight:600;margin:0 0 12px;">Your Table</h3>
+                    {% if table_info_obj %}
+                        <div style="display:flex;gap:16px;">
+                            <div><div style="font-size:11px;text-transform:uppercase;color:var(--faint);font-weight:600;">Floor</div><div class="font-serif" style="font-size:18px;font-weight:700;">{{ table_info_obj.floor }}</div></div>
+                            <div><div style="font-size:11px;text-transform:uppercase;color:var(--faint);font-weight:600;">Table</div><div class="font-serif" style="font-size:18px;font-weight:700;">#{{ table_info_obj.number }}</div></div>
                         </div>
-
-                        <!-- Contact Section -->
-                        <div class="form-group">
-                            <label class="block text-sm font-semibold text-gray-900 mb-2">Email Address *</label>
-                            <input type="email" name="email" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="john@example.com">
-                        </div>
-
-                        <div class="form-group">
-                            <label class="block text-sm font-semibold text-gray-900 mb-2">Phone Number *</label>
-                            <input type="tel" name="phone" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="+91 98765 43210">
-                        </div>
-
-                        <!-- Floor & Table Selection -->
-                        <div class="bg-gradient-to-br from-purple-50 to-pink-50 border-l-4 border-purple-600 rounded-lg p-6">
-                            <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center space-x-2">
-                                <i class="fas fa-building text-purple-600"></i>
-                                <span>Your Table Location</span>
-                            </h3>
-                            {% if table_info_obj %}
-                                <!-- Non-editable table info from QR code -->
-                                <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 border-2 border-emerald-500 rounded-lg p-4 mb-4">
-                                    <p class="text-sm text-emerald-700 font-semibold mb-4">✓ Table location set from QR code scan</p>
-                                    <div class="grid grid-cols-2 gap-3">
-                                        <div class="bg-white rounded-lg p-4 border border-emerald-200">
-                                            <p class="text-xs uppercase text-emerald-600 font-bold tracking-wider mb-2">Floor</p>
-                                            <p class="text-2xl font-bold text-emerald-700">{{ table_info_obj.floor }}</p>
-                                        </div>
-                                        <div class="bg-white rounded-lg p-4 border border-emerald-200">
-                                            <p class="text-xs uppercase text-emerald-600 font-bold tracking-wider mb-2">Table Number</p>
-                                            <p class="text-2xl font-bold text-emerald-700">#{{ table_info_obj.number }}</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            {% else %}
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div class="form-group">
-                                        <label class="block text-sm font-semibold text-gray-900 mb-2">Select Floor *</label>
-                                        <select name="floor" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                                            <option value="">-- Choose Floor --</option>
-                                            {% for floor in floors %}
-                                                <option value="{{ floor.id }}">{{ floor.name }}</option>
-                                            {% endfor %}
-                                        </select>
-                                    </div>
-                                    <div class="form-group">
-                                        <label class="block text-sm font-semibold text-gray-900 mb-2">Select Table *</label>
-                                        <select name="table" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                                            <option value="">-- Choose Table --</option>
-                                            {% for table in tables %}
-                                                <option value="{{ table.id }}" data-floor="{{ table.floor.id }}">Table #{{ table.table_number }} ({{ table.floor.name }})</option>
-                                            {% endfor %}
-                                        </select>
-                                    </div>
-                                </div>
-                            {% endif %}
-                        </div>
-
-                        <!-- Payment Info -->
-                        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 border-l-4 border-blue-600 rounded-lg p-6">
-                            <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center space-x-2">
-                                <i class="fas fa-credit-card text-blue-600"></i>
-                                <span>Payment Method</span>
-                            </h3>
-                            <div class="space-y-3">
-                                <div class="flex items-center p-3 bg-white rounded-lg border border-gray-200 hover:border-purple-400 hover:shadow-md transition">
-                                    <input type="radio" id="razorpay" name="payment_method" value="razorpay" checked class="w-5 h-5 text-purple-600 cursor-pointer">
-                                    <label for="razorpay" class="ml-3 font-semibold text-gray-900 cursor-pointer flex-1">
-                                        <i class="fas fa-wallet text-purple-600 mr-2"></i>
-                                        Razorpay Online Payment
-                                    </label>
-                                </div>
-                                <p class="text-gray-600 text-sm ml-8">Secure payment via Razorpay</p>
-                                
-                                <div class="flex items-center p-3 bg-white rounded-lg border border-gray-200 hover:border-purple-400 hover:shadow-md transition mt-4">
-                                    <input type="radio" id="cash" name="payment_method" value="cash" class="w-5 h-5 text-purple-600 cursor-pointer">
-                                    <label for="cash" class="ml-3 font-semibold text-gray-900 cursor-pointer flex-1">
-                                        <i class="fas fa-money-bill text-purple-600 mr-2"></i>
-                                        Pay at Counter
-                                    </label>
-                                </div>
-                                <p class="text-gray-600 text-sm ml-8">Pay when you pick up your order</p>
-                            </div>
-                        </div>
-
-                        <!-- Terms & Conditions -->
-                        <div class="flex items-start p-4 bg-gray-50 rounded-lg border border-gray-200">
-                            <input type="checkbox" id="terms" required class="w-5 h-5 text-purple-600 mt-1 cursor-pointer">
-                            <label for="terms" class="ml-3 text-gray-700 cursor-pointer">
-                                I agree to the <a href="#" class="text-purple-600 font-semibold hover:underline">terms and conditions</a>
-                            </label>
-                        </div>
-
-                        <!-- Action Buttons -->
-                        <div class="flex gap-4 pt-4 border-t border-gray-200">
-                            <a href="{% url 'customer_order' %}" class="flex-1 bg-gray-200 text-gray-900 font-bold py-3 px-4 rounded-lg hover:bg-gray-300 transition flex items-center justify-center space-x-2">
-                                <i class="fas fa-arrow-left"></i>
-                                <span>Back to Menu</span>
-                            </a>
-                            <button type="submit" class="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold py-3 px-4 rounded-lg hover:shadow-lg transition flex items-center justify-center space-x-2">
-                                <span>Proceed to Payment</span>
-                                <i class="fas fa-arrow-right"></i>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            <!-- Order Summary Sidebar -->
-            <div class="lg:col-span-1">
-                <div class="card-modern sticky top-24 border-t-4 border-purple-600">
-                    <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center space-x-2">
-                        <i class="fas fa-package text-purple-600"></i>
-                        <span>Order Summary</span>
-                    </h2>
-                    
-                    {% if cart_items %}
-                        <div class="space-y-3 mb-6">
-                            {% for item in cart_items %}
-                            <div class="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                                <div class="flex justify-between items-start mb-2">
-                                    <span class="font-semibold text-gray-900">{{ item.product.name }}</span>
-                                </div>
-                                <div class="text-gray-600 text-sm mb-1">
-                                    Qty: <span class="font-bold">{{ item.quantity }}</span>
-                                </div>
-                                <div class="text-purple-600 font-bold text-sm">
-                                    ₹{{ item.product.price|floatformat:2 }} × {{ item.quantity }} = <span class="text-lg">₹{{ item.subtotal|floatformat:2 }}</span>
-                                </div>
-                            </div>
-                            {% endfor %}
-                        </div>
-
-                        <!-- Summary Totals -->
-                        <div class="space-y-2 border-t border-gray-200 pt-4 mb-4">
-                            <div class="flex justify-between">
-                                <span class="text-gray-700 font-semibold">Subtotal:</span>
-                                <span class="text-gray-900 font-bold">₹{{ total_amount|floatformat:2 }}</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-gray-700 font-semibold">Delivery:</span>
-                                <span class="text-gray-900 font-bold">₹0.00</span>
-                            </div>
-                            <div class="flex justify-between pt-3 border-t border-gray-200 text-lg">
-                                <span class="text-gray-900 font-bold">Total:</span>
-                                <span class="text-transparent bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text font-bold">₹{{ total_amount|floatformat:2 }}</span>
-                            </div>
-                        </div>
-
-                        <!-- Item Count Badge -->
-                        <div class="text-center">
-                            <span class="inline-block bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-semibold">
-                                {{ cart_count }} Item{{ cart_count|pluralize }}
-                            </span>
-                        </div>
-
+                        <p style="font-size:12px;color:var(--green);margin:8px 0 0;">✓ Set from your QR scan</p>
                     {% else %}
-                        <div class="text-center py-8">
-                            <div class="text-6xl mb-4">🛒</div>
-                            <p class="text-gray-900 font-semibold mb-2">Your cart is empty</p>
-                            <p class="text-gray-600 text-sm mb-6">Go back and add items to continue</p>
-                            <a href="{% url 'customer_order' %}" class="inline-block bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold py-2 px-4 rounded-lg hover:shadow-lg transition">
-                                <i class="fas fa-arrow-left mr-2"></i>Continue Shopping
-                            </a>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                            <div>
+                                <label class="field-label" for="floor">Floor *</label>
+                                <select class="field-select" name="floor" id="floor" required><option value="">-- Choose --</option>{% for floor in floors %}<option value="{{ floor.id }}">{{ floor.name }}</option>{% endfor %}</select>
+                            </div>
+                            <div>
+                                <label class="field-label" for="table">Table *</label>
+                                <select class="field-select" name="table" id="table" required><option value="">-- Choose --</option>{% for table in tables %}<option value="{{ table.id }}" data-floor="{{ table.floor.id }}">Table #{{ table.table_number }} ({{ table.floor.name }})</option>{% endfor %}</select>
+                            </div>
                         </div>
                     {% endif %}
                 </div>
+
+                <div>
+                    <h3 style="font-size:14px;font-weight:600;margin:0 0 12px;">Payment Method</h3>
+                    <label style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:12px;cursor:pointer;margin-bottom:10px;">
+                        <input type="radio" name="payment_method" value="razorpay" checked>
+                        <span style="font-weight:600;"><i class="fas fa-wallet" style="color:var(--primary);margin-right:6px;"></i>Razorpay Online Payment</span>
+                    </label>
+                    <label style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:12px;cursor:pointer;">
+                        <input type="radio" name="payment_method" value="cash">
+                        <span style="font-weight:600;"><i class="fas fa-money-bill" style="color:var(--primary);margin-right:6px;"></i>Pay at Counter</span>
+                    </label>
+                </div>
+
+                <label style="display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--muted);cursor:pointer;">
+                    <input type="checkbox" id="terms" required style="margin-top:3px;"> I agree to the terms and conditions
+                </label>
+
+                <div style="display:flex;gap:12px;padding-top:8px;border-top:1px solid var(--border);">
+                    <a href="{% url 'customer_order' %}" class="btn-ghost" style="flex:1;padding:.75rem;">← Back to Menu</a>
+                    <button type="submit" class="btn-primary" style="flex:1;padding:.75rem;">Proceed to Payment →</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Summary -->
+        <div>
+            <div class="card" style="padding:20px;position:sticky;top:16px;">
+                <h2 style="font-size:16px;font-weight:600;margin:0 0 14px;">Order Summary</h2>
+                {% if cart_items %}
+                    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+                        {% for item in cart_items %}
+                            <div style="display:flex;justify-content:space-between;align-items:center;background:var(--chip);border-radius:10px;padding:10px 12px;">
+                                <div><div style="font-weight:600;font-size:13px;">{{ item.product.name }}</div><div style="font-size:12px;color:var(--muted);">Qty {{ item.quantity }}</div></div>
+                                <span style="font-weight:700;color:var(--primary);font-size:13px;">₹{{ item.subtotal|floatformat:2 }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+                        <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--muted);">
+                            <span>Subtotal</span><span>₹{{ total_amount|floatformat:2 }}</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--muted);">
+                            <span>CGST (9%)</span><span>₹{{ cgst|floatformat:2 }}</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--muted);">
+                            <span>SGST (9%)</span><span>₹{{ sgst|floatformat:2 }}</span>
+                        </div>
+                        <div id="summary-discount-row" style="display:none;justify-content:space-between;font-size:14px;color:var(--green);">
+                            <span>Loyalty discount</span><span id="summary-discount">-₹0.00</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:19px;font-weight:700;border-top:1px solid var(--border);padding-top:8px;">
+                            <span>To Pay</span><span style="color:var(--primary);" id="summary-total">₹{{ gross_amount|floatformat:2 }}</span>
+                        </div>
+                    </div>
+                    <p style="text-align:center;font-size:12px;color:var(--muted);margin-top:10px;">{{ cart_count }} item{{ cart_count|pluralize }}</p>
+                    <p id="earn-hint" style="text-align:center;font-size:12px;color:var(--faint);margin:6px 0 0;">You’ll earn points on this order (10% of the amount as points).</p>
+                {% else %}
+                    <div style="text-align:center;padding:24px 0;color:var(--muted);">
+                        <div style="font-size:40px;margin-bottom:8px;">🛒</div>
+                        <p style="font-weight:600;margin:0 0 12px;">Your cart is empty</p>
+                        <a href="{% url 'customer_order' %}" class="btn-primary" style="display:inline-block;padding:8px 16px;">Back to Menu</a>
+                    </div>
+                {% endif %}
             </div>
         </div>
     </div>
 </div>
 
+<style>
+    @media (min-width: 860px) { .checkout-grid { grid-template-columns: 1fr 320px; align-items: start; } }
+</style>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(function () {
+    var orderTotal = parseFloat("{{ gross_amount|floatformat:2 }}") || 0;  // GST-inclusive payable
+    var lookupUrl = "{% url 'loyalty_lookup' %}";
+    var checkoutUrl = "{% url 'customer_checkout' %}";
+    var confirmUrl = "{% url 'customer_payment_confirm' %}";
+    var cancelUrl = "{% url 'customer_payment_cancel' %}";
+    var form = document.getElementById('checkout-form');
+    var csrftoken = document.querySelector('#checkout-form [name=csrfmiddlewaretoken]').value;
+
+    var phoneInput = document.getElementById('phone');
+    var panel = document.getElementById('loyalty-panel');
+    var usePoints = document.getElementById('use_points');
+    var availablePoints = 0;   // points the recognised customer has
+    var lastLookedUp = '';
+
+    function money(v) { return '₹' + (Math.round(v * 100) / 100).toFixed(2); }
+
+    // How much can actually be redeemed on this order (1pt = ₹1, capped at bill).
+    function redeemable() {
+        return Math.min(availablePoints, Math.floor(orderTotal));
+    }
+
+    function refreshSummary() {
+        var discountRow = document.getElementById('summary-discount-row');
+        var discountEl = document.getElementById('summary-discount');
+        var totalEl = document.getElementById('summary-total');
+        var applied = (usePoints && usePoints.checked) ? redeemable() : 0;
+        if (applied > 0) {
+            discountRow.style.display = 'flex';
+            discountEl.textContent = '-' + money(applied);
+            totalEl.textContent = money(orderTotal - applied);
+        } else {
+            discountRow.style.display = 'none';
+            totalEl.textContent = money(orderTotal);
+        }
+    }
+
+    function showLoyalty(data) {
+        availablePoints = data.points || 0;
+        document.getElementById('loyalty-name').textContent =
+            data.first_name ? ', ' + data.first_name : '';
+        document.getElementById('loyalty-points').textContent = availablePoints;
+        document.getElementById('loyalty-value').textContent = money(availablePoints);
+        document.getElementById('loyalty-redeemable').textContent = money(redeemable());
+        // Prefill name/email if the fields are empty and we know them.
+        var fn = document.getElementById('first_name');
+        var ln = document.getElementById('last_name');
+        var em = document.getElementById('email');
+        if (fn && !fn.value && data.first_name) fn.value = data.first_name;
+        if (ln && !ln.value && data.last_name) ln.value = data.last_name;
+        if (em && !em.value && data.email) em.value = data.email;
+        panel.style.display = (availablePoints > 0) ? 'block' : 'none';
+        refreshSummary();
+    }
+
+    function lookup() {
+        var phone = (phoneInput.value || '').trim();
+        if (phone.length < 6 || phone === lastLookedUp) return;
+        lastLookedUp = phone;
+        var body = new URLSearchParams();
+        body.append('phone', phone);
+        fetch(lookupUrl, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body.toString()
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data.found && data.points > 0) {
+                showLoyalty(data);
+            } else {
+                availablePoints = 0;
+                panel.style.display = 'none';
+                if (usePoints) usePoints.checked = false;
+                refreshSummary();
+            }
+        })
+        .catch(function () { /* silent — loyalty is optional */ });
+    }
+
+    if (phoneInput) {
+        phoneInput.addEventListener('blur', lookup);
+        phoneInput.addEventListener('change', lookup);
+    }
+    if (usePoints) usePoints.addEventListener('change', refreshSummary);
+
+    // ---- Payment ---------------------------------------------------------
+    function post(url, obj) {
+        var body = new URLSearchParams();
+        Object.keys(obj).forEach(function (k) { body.append(k, obj[k]); });
+        return fetch(url, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/x-www-form-urlencoded',
+                       'X-Requested-With': 'XMLHttpRequest' },
+            body: body.toString()
+        }).then(function (r) { return r.json(); });
+    }
+
+    var submitBtn = form.querySelector('button[type="submit"]');
+    var submitting = false;
+
+    function setBusy(busy, label) {
+        submitting = busy;
+        if (submitBtn) {
+            submitBtn.disabled = busy;
+            submitBtn.style.opacity = busy ? '0.6' : '';
+            if (label) submitBtn.textContent = label;
+        }
+    }
+
+    function openRazorpay(data) {
+        if (typeof Razorpay === 'undefined') {
+            alert('Payment library failed to load. Please check your connection and retry.');
+            setBusy(false, 'Proceed to Payment →');
+            return;
+        }
+        var options = {
+            key: data.key_id,
+            order_id: data.razorpay_order_id,
+            amount: data.amount,
+            currency: 'INR',
+            name: 'CAFE POS',
+            description: 'Order ' + (data.order_number || ''),
+            prefill: { name: data.name || '', contact: data.contact || '', email: data.email || '' },
+            theme: { color: '#B45E2E' },
+            handler: function (resp) {
+                setBusy(true, 'Confirming…');
+                post(confirmUrl, {
+                    order_id: data.order_id,
+                    razorpay_payment_id: resp.razorpay_payment_id,
+                    razorpay_order_id: resp.razorpay_order_id,
+                    razorpay_signature: resp.razorpay_signature
+                }).then(function (c) {
+                    if (c.success && c.redirect) { window.location.href = c.redirect; }
+                    else { alert(c.error || 'Could not confirm payment.'); setBusy(false, 'Proceed to Payment →'); }
+                }).catch(function () {
+                    alert('Could not confirm payment. If money was debited, contact staff.');
+                    setBusy(false, 'Proceed to Payment →');
+                });
+            },
+            modal: {
+                ondismiss: function () {
+                    // Customer closed the modal without paying — release points.
+                    post(cancelUrl, { order_id: data.order_id }).catch(function () {});
+                    setBusy(false, 'Proceed to Payment →');
+                }
+            }
+        };
+        new Razorpay(options).open();
+    }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (submitting) return;
+        if (!form.checkValidity()) { form.reportValidity(); return; }
+        setBusy(true, 'Please wait…');
+
+        var fd = new FormData(form);
+        var payload = {};
+        fd.forEach(function (v, k) { payload[k] = v; });
+
+        post(checkoutUrl, payload).then(function (data) {
+            if (!data.success) {
+                alert(data.error || 'Something went wrong. Please try again.');
+                setBusy(false, 'Proceed to Payment →');
+                return;
+            }
+            if (data.gateway === 'razorpay') {
+                openRazorpay(data);           // pay at counter path returns a redirect instead
+            } else if (data.redirect) {
+                window.location.href = data.redirect;
+            } else {
+                setBusy(false, 'Proceed to Payment →');
+            }
+        }).catch(function () {
+            alert('Network error. Please try again.');
+            setBusy(false, 'Proceed to Payment →');
+        });
+    });
+})();
+</script>
 {% endblock %}

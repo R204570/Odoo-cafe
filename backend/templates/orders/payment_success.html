@@ -1,202 +1,39 @@
 {% extends "base/base.html" %}
 
-{% block title %}Payment {{ payment_status|title }} - Cafe POS{% endblock %}
+{% block title %}Payment {{ payment_status|title }} - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-pink-50 py-12 px-4 flex items-center justify-center">
-    <div class="max-w-2xl w-full">
-        
-        {% if payment_status == 'success' %}
-            <!-- Success State -->
-            <div class="card-modern p-12 text-center">
-                <div class="mb-8">
-                    <div class="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full">
-                        <i class="fas fa-check text-4xl text-white"></i>
-                    </div>
-                </div>
-                
-                <h1 class="text-4xl font-bold text-gray-900 mb-3">Payment Successful! ✨</h1>
-                <p class="text-xl text-gray-600 mb-2">Your payment has been processed successfully.</p>
-                <p class="text-gray-500 mb-8">The kitchen has received your order and will start preparing it immediately.</p>
-                
-                <!-- Order Details Box -->
-                <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg p-6 border border-green-200 mb-8 text-left">
-                    <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center space-x-2">
-                        <i class="fas fa-receipt text-green-600"></i>
-                        <span>Order Details</span>
-                    </h3>
-                    <div class="space-y-3">
-                        <div class="flex justify-between py-2 border-b border-green-200">
-                            <span class="text-gray-700">Order Number:</span>
-                            <span class="font-bold text-gray-900">#{{ order.order_number }}</span>
-                        </div>
-                        <div class="flex justify-between py-2 border-b border-green-200">
-                            <span class="text-gray-700">Total Amount:</span>
-                            <span class="font-bold text-2xl text-green-600">₹{{ order.total_amount|floatformat:2 }}</span>
-                        </div>
-                        <div class="flex justify-between py-2 border-b border-green-200">
-                            <span class="text-gray-700">Payment Method:</span>
-                            <span class="font-bold text-gray-900">{{ order.get_payment_method_display }}</span>
-                        </div>
-                        <div class="flex justify-between py-2">
-                            <span class="text-gray-700">Status:</span>
-                            <span class="inline-flex items-center px-3 py-1 bg-green-100 text-green-800 rounded-full font-semibold text-sm">
-                                <i class="fas fa-check-circle mr-2"></i>
-                                {{ order.get_payment_status_display }}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Next Steps -->
-                <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-8">
-                    <h4 class="font-bold text-gray-900 mb-3 flex items-center space-x-2">
-                        <i class="fas fa-info-circle text-blue-600"></i>
-                        <span>What's Next?</span>
-                    </h4>
-                    <div class="space-y-2 text-left text-gray-700">
-                        <p class="flex items-center space-x-2">
-                            <span class="text-green-600 font-bold">✓</span>
-                            <span>Payment received and confirmed</span>
-                        </p>
-                        <p class="flex items-center space-x-2">
-                            <span class="text-blue-600 font-bold">📍</span>
-                            <span>Your order is now in the kitchen queue</span>
-                        </p>
-                        <p class="flex items-center space-x-2">
-                            <span class="text-purple-600 font-bold">⏱️</span>
-                            <span>Average preparation time: 15-20 minutes</span>
-                        </p>
-                        <p class="flex items-center space-x-2">
-                            <span class="text-orange-600 font-bold">🔔</span>
-                            <span>We'll notify you when your order is ready</span>
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Action Buttons -->
-                <div class="flex gap-4">
-                    <a href="{% url 'dashboard' %}" class="flex-1 btn-secondary text-white font-bold py-3 rounded-lg transition flex items-center justify-center space-x-2">
-                        <i class="fas fa-home"></i>
-                        <span>Go to Dashboard</span>
-                    </a>
-                    <a href="{% url 'customer_wait_screen' order.id %}" class="flex-1 btn-primary text-white font-bold py-3 rounded-lg transition flex items-center justify-center space-x-2">
-                        <i class="fas fa-hourglass-end"></i>
-                        <span>Wait Screen</span>
-                    </a>
-                </div>
+<div style="max-width:560px;margin:24px auto;">
+    {% if payment_status == 'success' %}
+        <div class="card" style="padding:32px;text-align:center;">
+            <div style="width:80px;height:80px;border-radius:50%;background:oklch(93% 0.03 145);color:var(--green);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:32px;"><i class="fas fa-check"></i></div>
+            <h1 class="font-serif" style="font-size:28px;font-weight:600;margin:0 0 6px;">Payment Successful</h1>
+            <p style="color:var(--muted);margin:0 0 22px;">The kitchen has received your order.</p>
+            <div style="background:var(--chip);border-radius:14px;padding:18px;text-align:left;margin-bottom:22px;">
+                <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--muted);">Order</span><span style="font-weight:600;">#{{ order.order_number|default:order.id|truncatechars:10 }}</span></div>
+                <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--muted);">Total</span><span class="font-serif" style="font-weight:700;font-size:20px;color:var(--green);">₹{{ order.total_amount|floatformat:2 }}</span></div>
+                <div style="display:flex;justify-content:space-between;padding:6px 0;"><span style="color:var(--muted);">Status</span><span class="pill pill-green">{{ order.get_payment_status_display }}</span></div>
             </div>
-
-        {% else %}
-            <!-- Failed State -->
-            <div class="card-modern p-12 text-center">
-                <div class="mb-8">
-                    <div class="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-red-400 to-red-600 rounded-full">
-                        <i class="fas fa-times text-4xl text-white"></i>
-                    </div>
-                </div>
-                
-                <h1 class="text-4xl font-bold text-gray-900 mb-3">Payment Failed ⚠️</h1>
-                <p class="text-xl text-gray-600 mb-2">Unfortunately, your payment could not be processed.</p>
-                {% if error %}
-                    <p class="text-red-600 mb-8 font-semibold">Error: {{ error }}</p>
-                {% else %}
-                    <p class="text-gray-500 mb-8">Please try again or contact support.</p>
-                {% endif %}
-                
-                <!-- Error Details -->
-                <div class="bg-red-50 border border-red-200 rounded-lg p-6 mb-8 text-left">
-                    <h4 class="font-bold text-gray-900 mb-3">Order Information:</h4>
-                    <div class="space-y-2 text-sm">
-                        <div class="flex justify-between py-2">
-                            <span class="text-gray-700">Order Number:</span>
-                            <span class="font-bold text-gray-900">#{{ order.order_number }}</span>
-                        </div>
-                        <div class="flex justify-between py-2">
-                            <span class="text-gray-700">Amount:</span>
-                            <span class="font-bold text-gray-900">₹{{ order.total_amount|floatformat:2 }}</span>
-                        </div>
-                        <div class="flex justify-between py-2">
-                            <span class="text-gray-700">Status:</span>
-                            <span class="inline-flex items-center px-2 py-1 bg-red-100 text-red-800 rounded text-xs font-semibold">
-                                {{ order.get_payment_status_display }}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Tips -->
-                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6 mb-8">
-                    <h4 class="font-bold text-gray-900 mb-3 flex items-center space-x-2">
-                        <i class="fas fa-lightbulb text-yellow-600"></i>
-                        <span>Try These Steps:</span>
-                    </h4>
-                    <ul class="space-y-2 text-left text-gray-700 text-sm">
-                        <li class="flex items-center space-x-2">
-                            <span class="text-yellow-600">•</span>
-                            <span>Check your internet connection</span>
-                        </li>
-                        <li class="flex items-center space-x-2">
-                            <span class="text-yellow-600">•</span>
-                            <span>Ensure you have sufficient card balance</span>
-                        </li>
-                        <li class="flex items-center space-x-2">
-                            <span class="text-yellow-600">•</span>
-                            <span>Try a different payment method</span>
-                        </li>
-                        <li class="flex items-center space-x-2">
-                            <span class="text-yellow-600">•</span>
-                            <span>Contact your bank if issue persists</span>
-                        </li>
-                    </ul>
-                </div>
-
-                <!-- Action Buttons -->
-                <div class="flex gap-4">
-                    <a href="{% url 'process_payment' order.id %}" class="flex-1 btn-primary text-white font-bold py-3 rounded-lg transition flex items-center justify-center space-x-2">
-                        <i class="fas fa-redo"></i>
-                        <span>Retry Payment</span>
-                    </a>
-                    <a href="{% url 'order_detail' order.id %}" class="flex-1 btn-secondary text-white font-bold py-3 rounded-lg transition flex items-center justify-center space-x-2">
-                        <i class="fas fa-arrow-left"></i>
-                        <span>Go Back</span>
-                    </a>
-                </div>
+            <div style="display:flex;gap:12px;">
+                <a href="{% url 'dashboard' %}" class="btn-ghost" style="flex:1;padding:.75rem;">Dashboard</a>
+                <a href="{% url 'customer_wait_screen' order.id %}" class="btn-primary" style="flex:1;padding:.75rem;text-align:center;">Wait Screen</a>
             </div>
-
-        {% endif %}
-    </div>
+        </div>
+    {% else %}
+        <div class="card" style="padding:32px;text-align:center;">
+            <div style="width:80px;height:80px;border-radius:50%;background:oklch(93% 0.045 25);color:var(--danger);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:32px;"><i class="fas fa-xmark"></i></div>
+            <h1 class="font-serif" style="font-size:28px;font-weight:600;margin:0 0 6px;">Payment Failed</h1>
+            <p style="color:var(--muted);margin:0 0 8px;">Your payment could not be processed.</p>
+            {% if error %}<p style="color:var(--danger);font-weight:600;margin:0 0 18px;font-size:14px;">{{ error }}</p>{% endif %}
+            <div style="background:var(--chip);border-radius:14px;padding:18px;text-align:left;margin:18px 0 22px;">
+                <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--muted);">Order</span><span style="font-weight:600;">#{{ order.order_number|default:order.id|truncatechars:10 }}</span></div>
+                <div style="display:flex;justify-content:space-between;padding:6px 0;"><span style="color:var(--muted);">Amount</span><span style="font-weight:600;">₹{{ order.total_amount|floatformat:2 }}</span></div>
+            </div>
+            <div style="display:flex;gap:12px;">
+                <a href="{% url 'process_payment' order.id %}" class="btn-primary" style="flex:1;padding:.75rem;text-align:center;">Retry Payment</a>
+                <a href="{% url 'order_detail' order.id %}" class="btn-ghost" style="flex:1;padding:.75rem;">Go Back</a>
+            </div>
+        </div>
+    {% endif %}
 </div>
-
-<style>
-.card-modern {
-    background: white;
-    border-radius: 16px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.8);
-}
-
-.btn-primary {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
-}
-
-.btn-secondary {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    transition: transform 0.2s, box-shadow 0.2s;
-    opacity: 0.8;
-}
-
-.btn-secondary:hover {
-    opacity: 1;
-    transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
-}
-</style>
-
 {% endblock %}

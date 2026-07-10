@@ -7,122 +7,287 @@
     <title>{% block title %}CAFE POS System{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <style>
-        * {
-            scroll-behavior: smooth;
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        // "Amber & Oak" design tokens (imported from the Claude Design project).
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        amber: { DEFAULT: 'oklch(60% 0.16 35)', dark: 'oklch(48% 0.15 33)' },
+                        oak: 'oklch(23% 0.02 45)',
+                    },
+                    fontFamily: {
+                        serif: ['Lora', 'Georgia', 'serif'],
+                        sans: ['"Work Sans"', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
         }
+    </script>
+    <style>
+        :root {
+            --primary: oklch(60% 0.16 35);
+            --primary-hover: oklch(48% 0.15 33);
+            --primary-soft: oklch(93% 0.035 35);
+            --sidebar: oklch(23% 0.02 45);
+            --sidebar-line: oklch(35% 0.02 45);
+            --page: oklch(97% 0.008 75);
+            --card: oklch(99% 0.005 75);
+            --chip: oklch(94% 0.02 70);
+            --border: oklch(88% 0.018 60);
+            --ink: oklch(28% 0.02 50);
+            --muted: oklch(46% 0.03 50);
+            --faint: oklch(62% 0.02 55);
+            --green: oklch(56% 0.09 145);
+            --amber: oklch(70% 0.14 75);
+            --blue: oklch(58% 0.14 230);
+            --danger: oklch(55% 0.18 25);
+            --ease: cubic-bezier(.22, .61, .36, 1);
+            --sidebar-w: 244px;
+        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            margin: 0;
+            font-family: 'Work Sans', system-ui, sans-serif;
+            color: var(--ink);
+            background: var(--page);
             min-height: 100vh;
         }
-        .navbar-modern {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        h1, h2, h3, h4, .font-serif { font-family: 'Lora', Georgia, serif; }
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { color: var(--primary-hover); }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-thumb { background: oklch(80% 0.02 60); border-radius: 8px; }
+
+        /* ---- App shell ---- */
+        .app-shell { display: flex; min-height: 100vh; }
+        .sidebar {
+            position: fixed; inset: 0 auto 0 0; width: var(--sidebar-w); z-index: 45;
+            background: var(--sidebar); color: white;
+            display: flex; flex-direction: column; padding: 20px 14px; overflow-y: auto;
         }
+        .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 20px; }
+        .sidebar-mark {
+            width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Lora', serif; font-weight: 700; font-size: 16px; flex-shrink: 0;
+        }
+        .sidebar-heading {
+            font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+            color: var(--faint); padding: 14px 10px 6px;
+        }
+        .sidebar-link {
+            display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+            font-size: 14px; font-weight: 500; padding: 10px 12px; border-radius: 10px;
+            border: none; cursor: pointer; font-family: inherit; background: transparent;
+            color: oklch(82% 0.01 60); margin-bottom: 2px; transition: background .2s var(--ease), color .2s var(--ease);
+        }
+        .sidebar-link i { width: 18px; text-align: center; font-size: 14px; }
+        .sidebar-link:hover { background: oklch(30% 0.02 45); color: #fff; }
+        .sidebar-link.active { background: var(--primary); color: #fff; font-weight: 600; }
+        .sidebar-user {
+            margin-top: auto; display: flex; align-items: center; gap: 10px;
+            padding: 16px 8px 4px; border-top: 1px solid var(--sidebar-line);
+        }
+
+        .main-area { flex: 1; min-width: 0; padding: clamp(18px, 3vw, 34px); }
+        @media (min-width: 768px) { .main-area { margin-left: var(--sidebar-w); } }
+
+        /* Mobile top bar */
+        .mobile-bar {
+            display: none; position: sticky; top: 0; z-index: 40; height: 56px;
+            background: var(--sidebar); align-items: center; justify-content: space-between; padding: 0 16px;
+        }
+        @media (max-width: 767px) {
+            .sidebar { transform: translateX(-100%); transition: transform .3s var(--ease); }
+            .sidebar.open { transform: translateX(0); }
+            .mobile-bar { display: flex; }
+        }
+
+        /* ---- Components ---- */
+        .card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            transition: transform .3s var(--ease), box-shadow .3s var(--ease);
+        }
+        .card-hover:hover { transform: translateY(-3px); box-shadow: 0 14px 30px oklch(50% 0.03 50 / .12); }
         .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            transition: all 0.3s ease;
+            background: var(--primary); color: #fff; border: none; border-radius: 12px;
+            font-weight: 700; font-family: inherit; cursor: pointer;
+            transition: transform .2s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease);
         }
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 10px 22px oklch(60% 0.16 35 / .3); color: #fff; }
+        .btn-primary:active { transform: translateY(0) scale(.98); }
+        .pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 5px 12px; border-radius: 20px; }
+        .pill-green { background: oklch(93% 0.03 145); color: oklch(40% 0.09 145); }
+        .pill-amber { background: oklch(94% 0.045 75); color: oklch(45% 0.11 75); }
+        .pill-red   { background: oklch(93% 0.045 25); color: oklch(45% 0.15 25); }
+        .pill-grey  { background: var(--chip); color: var(--muted); }
+
+        /* ---- Forms ---- */
+        .field-label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+        .field-input, .field-select, .field-textarea {
+            width: 100%; padding: .65rem .85rem; border: 1px solid var(--border); border-radius: 10px;
+            font-family: inherit; font-size: 14px; background: #fff; color: var(--ink);
+            transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
         }
-        .card-modern {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
-            transition: all 0.3s ease;
+        .field-input:focus, .field-select:focus, .field-textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px oklch(60% 0.16 35 / .14); }
+        .btn-ghost {
+            display: inline-block; text-align: center; background: var(--chip); color: var(--ink);
+            border: 1px solid var(--border); border-radius: 12px; font-weight: 600; font-family: inherit; cursor: pointer;
+            transition: background .2s var(--ease);
         }
-        .card-modern:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+        .btn-ghost:hover { background: oklch(90% 0.02 70); color: var(--ink); }
+
+        /* ---- Compatibility layer for customer/public pages ----
+           The old odoo_design_system.css is not served (no STATICFILES_DIRS),
+           so these tokens/classes are defined here in the warm palette so the
+           customer menu / checkout / wait / tracking pages render correctly. */
+        :root {
+            --odoo-purple: var(--primary);
+            --odoo-dark: var(--ink);
+            --odoo-slate: var(--muted);
+            --odoo-light-purple: oklch(93% 0.035 35);
+            --odoo-light-grey: var(--page);
+            --radius-lg: 14px;
         }
+        .odoo-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; box-shadow: 0 4px 18px oklch(50% 0.03 50 / .06); }
+        .odoo-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .7rem 1.4rem; border-radius: 12px; font-weight: 600; font-family: inherit; cursor: pointer; border: 1px solid transparent; text-decoration: none; transition: transform .2s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease); }
+        .odoo-btn:hover { transform: translateY(-2px); }
+        .odoo-btn-primary { background: var(--primary); color: #fff; }
+        .odoo-btn-primary:hover { background: var(--primary-hover); color: #fff; box-shadow: 0 10px 22px oklch(60% 0.16 35 / .3); }
+        .odoo-btn-secondary { background: var(--chip); color: var(--ink); border-color: var(--border); }
+        .odoo-btn-secondary:hover { color: var(--ink); }
+        .odoo-btn-danger { background: var(--danger); color: #fff; }
+
+        /* ---- Message toasts ---- */
         .message-box {
-            border-radius: 12px;
-            backdrop-filter: blur(10px);
-            border-left: 4px solid;
+            border-radius: 14px; border-left: 4px solid;
+            box-shadow: 0 10px 28px oklch(40% 0.03 50 / .14);
+            animation: toastIn .45s var(--ease) both;
+        }
+
+        /* ---- Motion primitives ---- */
+        @keyframes toastIn { from { opacity: 0; transform: translateY(-10px) scale(.98); } to { opacity: 1; transform: none; } }
+        @keyframes pageIn  { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        @keyframes softPulse { 0%,100% { box-shadow: 0 0 0 0 oklch(56% 0.09 145 / .45); } 50% { box-shadow: 0 0 0 6px oklch(56% 0.09 145 / 0); } }
+        .main-area { animation: pageIn .5s var(--ease) both; }
+        [data-reveal] { opacity: 0; transform: translateY(16px); }
+        [data-reveal].is-visible {
+            opacity: 1; transform: none;
+            transition: opacity .6s var(--ease), transform .6s var(--ease);
+            transition-delay: var(--reveal-delay, 0ms);
+        }
+        .pulse-live { animation: softPulse 2s infinite; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+            [data-reveal] { opacity: 1; transform: none; }
         }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
 <body>
-    <!-- Navigation Bar - Only for Authenticated Users -->
-    {% if user.is_authenticated %}
-        <!-- Modern Navigation Bar -->
-        <nav class="navbar-modern sticky top-0 z-50">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex justify-between items-center h-16">
-                    <div class="flex items-center space-x-3">
-                        <span class="text-2xl">☕</span>
-                        <h1 class="text-2xl font-bold text-white">CAFE POS</h1>
-                    </div>
-                    <div class="flex items-center space-x-1">
-                        <!-- Kitchen Staff - Only Kitchen Display -->
-                        {% if user.role == 'kitchen' %}
-                            <a href="{% url 'kitchen_display' %}" class="px-3 py-2 text-red-300 hover:bg-red-400/20 rounded-lg transition duration-200 font-semibold flex items-center space-x-1">
-                                <i class="fas fa-fire"></i> <span>Kitchen</span>
-                            </a>
-                        <!-- Regular Staff & Admin -->
-                        {% else %}
-                            <a href="{% url 'dashboard' %}" class="px-3 py-2 text-white hover:bg-white/20 rounded-lg transition duration-200 flex items-center space-x-1">
-                                <i class="fas fa-home"></i> <span>Dashboard</span>
-                            </a>
-                            <a href="{% url 'orders' %}" class="px-3 py-2 text-white hover:bg-white/20 rounded-lg transition duration-200 flex items-center space-x-1">
-                                <i class="fas fa-list"></i> <span>Orders</span>
-                            </a>
-                            {% if not user.is_staff %}
-                                <a href="{% url 'order_management' %}" class="px-3 py-2 text-white hover:bg-white/20 rounded-lg transition duration-200 flex items-center space-x-1">
-                                    <i class="fas fa-tasks"></i> <span>Order Management</span>
-                                </a>
-                            {% else %}
-                                <a href="{% url 'products' %}" class="px-3 py-2 text-white hover:bg-white/20 rounded-lg transition duration-200 flex items-center space-x-1">
-                                    <i class="fas fa-box"></i> <span>Products</span>
-                                </a>
-                            {% endif %}
-                            {% if user.is_staff %}
-                                <div class="border-l border-white/30 mx-2"></div>
-                                <a href="{% url 'users' %}" class="px-3 py-2 text-white hover:bg-white/20 rounded-lg transition duration-200 flex items-center space-x-1">
-                                    <i class="fas fa-users"></i> <span>Users</span>
-                                </a>
-                                <a href="{% url 'order_management' %}" class="px-3 py-2 text-yellow-300 hover:bg-yellow-400/20 rounded-lg transition duration-200 font-semibold flex items-center space-x-1">
-                                    <i class="fas fa-tasks"></i> <span>Orders</span>
-                                </a>
-                                <a href="{% url 'kitchen_display' %}" class="px-3 py-2 text-red-300 hover:bg-red-400/20 rounded-lg transition duration-200 font-semibold flex items-center space-x-1">
-                                    <i class="fas fa-fire"></i> <span>Kitchen</span>
-                                </a>
-                            {% endif %}
-                        {% endif %}
-                    </div>
-                    <div class="flex items-center space-x-3">
-                        <span class="text-white/80">{{ user.username }}</span>
-                        <a href="{% url 'logout' %}" class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition duration-200 flex items-center space-x-1">
-                            <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
-                        </a>
-                    </div>
+{% if user.is_authenticated %}
+    <div class="app-shell">
+        <!-- Mobile top bar -->
+        <div class="mobile-bar">
+            <div style="display:flex;align-items:center;gap:9px;">
+                <div class="sidebar-mark" style="width:28px;height:28px;font-size:14px;">A</div>
+                <span class="font-serif" style="font-weight:700;font-size:15px;color:#fff;">CAFE POS</span>
+            </div>
+            <button onclick="document.getElementById('appSidebar').classList.toggle('open')"
+                    style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:4px 8px;line-height:1;">≡</button>
+        </div>
+
+        <!-- Sidebar -->
+        <nav class="sidebar" id="appSidebar">
+            <div class="sidebar-brand">
+                <div class="sidebar-mark">A</div>
+                <div class="font-serif" style="font-weight:700;font-size:17px;color:#fff;">CAFE POS</div>
+            </div>
+
+            {% if user.role == 'kitchen' %}
+                <div class="sidebar-heading">Kitchen</div>
+                <a href="{% url 'kitchen_display' %}" class="sidebar-link {% if request.resolver_match.url_name == 'kitchen_display' %}active{% endif %}"><i class="fas fa-fire"></i> Kitchen Display</a>
+            {% else %}
+                <div class="sidebar-heading">Operations</div>
+                <a href="{% url 'dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'home' %}active{% endif %}"><i class="fas fa-gauge-high"></i> Dashboard</a>
+                <a href="{% url 'create_order' %}" class="sidebar-link {% if request.resolver_match.url_name == 'create_order' %}active{% endif %}"><i class="fas fa-plus"></i> New Order</a>
+                <a href="{% url 'orders' %}" class="sidebar-link {% if request.resolver_match.url_name == 'orders' or request.resolver_match.url_name == 'order_detail' or request.resolver_match.url_name == 'order_invoice' %}active{% endif %}"><i class="fas fa-receipt"></i> Orders &amp; Bills</a>
+                <a href="{% url 'transactions' %}" class="sidebar-link {% if request.resolver_match.url_name == 'transactions' %}active{% endif %}"><i class="fas fa-indian-rupee-sign"></i> Transactions</a>
+                <a href="{% url 'kitchen_display' %}" class="sidebar-link {% if request.resolver_match.url_name == 'kitchen_display' or request.resolver_match.url_name == 'order_management' %}active{% endif %}"><i class="fas fa-fire"></i> Kitchen</a>
+                <a href="{% url 'floors' %}" class="sidebar-link {% if request.resolver_match.url_name == 'floors' or request.resolver_match.url_name == 'floor_detail' %}active{% endif %}"><i class="fas fa-chair"></i> Tables &amp; Floors</a>
+                <a href="{% url 'customers' %}" class="sidebar-link {% if request.resolver_match.url_name == 'customers' or request.resolver_match.url_name == 'customer_detail' %}active{% endif %}"><i class="fas fa-users"></i> Customers</a>
+                {% if user.is_staff %}
+                    <a href="{% url 'products' %}" class="sidebar-link {% if request.resolver_match.url_name == 'products' %}active{% endif %}"><i class="fas fa-mug-hot"></i> Products</a>
+                    <a href="{% url 'users' %}" class="sidebar-link {% if request.resolver_match.url_name == 'users' %}active{% endif %}"><i class="fas fa-user-shield"></i> Users</a>
+                    <a href="{% url 'analytics' %}" class="sidebar-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}"><i class="fas fa-chart-column"></i> Reports</a>
+                {% endif %}
+
+                <div class="sidebar-heading">Customer View</div>
+                <a href="{% url 'customer_order' %}" class="sidebar-link {% if request.resolver_match.url_name == 'customer_order' %}active{% endif %}"><i class="fas fa-qrcode"></i> Customer Menu</a>
+                <a href="{% url 'qr_codes_list' %}" class="sidebar-link {% if request.resolver_match.url_name == 'qr_codes_list' %}active{% endif %}"><i class="fas fa-table-cells"></i> QR Codes</a>
+            {% endif %}
+
+            <div class="sidebar-user">
+                <div class="sidebar-mark" style="width:32px;height:32px;font-size:13px;">{{ user.username|first|upper }}</div>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:13px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ user.get_full_name|default:user.username }}</div>
+                    <div style="font-size:11px;color:oklch(65% 0.02 55);text-transform:capitalize;">{{ user.role|default:'Staff' }}</div>
                 </div>
+                <a href="{% url 'logout' %}" title="Logout" style="color:oklch(70% 0.02 55);font-size:15px;padding:6px;"><i class="fas fa-arrow-right-from-bracket"></i></a>
             </div>
         </nav>
-    {% endif %}
 
-    <!-- Modern Message Box -->
-    {% if messages %}
-        <div class="max-w-7xl mx-auto px-4 py-6">
-            {% for message in messages %}
-                <div class="message-box mb-4 p-4 text-white {% if message.tags == 'success' %}bg-green-500 border-green-600{% elif message.tags == 'error' %}bg-red-500 border-red-600{% else %}bg-blue-500 border-blue-600{% endif %}">
-                    <div class="flex items-center space-x-3">
-                        {% if message.tags == 'success' %}<i class="fas fa-check-circle"></i>{% elif message.tags == 'error' %}<i class="fas fa-exclamation-circle"></i>{% else %}<i class="fas fa-info-circle"></i>{% endif %}
-                        <span>{{ message }}</span>
-                    </div>
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
-
+        <!-- Main -->
+        <main class="main-area">
+            {% include "base/_messages.html" %}
+{% else %}
     <main>
-        {% block content %}{% endblock %}
-    </main>
+        {% include "base/_messages.html" %}
+{% endif %}
+            {% block content %}{% endblock %}
+        </main>
+{% if user.is_authenticated %}
+    </div>
+{% endif %}
 
+    <script>
+        // Scroll-reveal with a gentle stagger.
+        (function () {
+            var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var items = document.querySelectorAll('[data-reveal]');
+            if (prefersReduced || !('IntersectionObserver' in window)) {
+                items.forEach(function (el) { el.classList.add('is-visible'); });
+                return;
+            }
+            var observer = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
+                });
+            }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+            items.forEach(function (el, i) {
+                if (!el.style.getPropertyValue('--reveal-delay')) {
+                    el.style.setProperty('--reveal-delay', Math.min(i * 55, 330) + 'ms');
+                }
+                observer.observe(el);
+            });
+        })();
+        // Auto-dismiss toasts.
+        (function () {
+            setTimeout(function () {
+                document.querySelectorAll('.message-box').forEach(function (el) {
+                    el.style.transition = 'opacity .4s ease, transform .4s ease';
+                    el.style.opacity = '0'; el.style.transform = 'translateY(-8px)';
+                    setTimeout(function () { el.remove(); }, 400);
+                });
+            }, 4500);
+        })();
+    </script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

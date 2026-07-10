@@ -3,59 +3,43 @@
 {% block title %}Products - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gray-50">
-    <header class="bg-white shadow">
-        <div class="max-w-7xl mx-auto py-6 px-4">
-            <h1 class="text-3xl font-bold text-gray-900">Products</h1>
-        </div>
-    </header>
+<div style="max-width:1100px;">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0;">Products</h1>
+        <a href="{% url 'create_product' %}" class="btn-primary" style="padding:10px 18px;font-size:14px;">+ Add Product</a>
+    </div>
+    <p style="font-size:14px;color:var(--muted);margin:0 0 20px;">Your cafe menu and stock.</p>
 
-    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-        <div class="mb-6">
-            <a href="{% url 'create_product' %}" class="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700 font-medium">
-                + Add New Product
-            </a>
-        </div>
-
-        {% if products %}
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {% for product in products %}
-                    <div class="bg-white shadow rounded-lg overflow-hidden hover:shadow-lg transition">
-                        {% if product.image %}
-                            <img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-full h-48 object-cover">
-                        {% else %}
-                            <div class="w-full h-48 bg-gray-200 flex items-center justify-center">
-                                <span class="text-gray-400 text-sm">No image</span>
+    {% if products %}
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;">
+            {% for product in products %}
+                <div class="card card-hover" style="overflow:hidden;" data-reveal>
+                    {% if product.image %}
+                        <img src="{{ product.image.url }}" alt="{{ product.name }}" style="width:100%;height:150px;object-fit:cover;">
+                    {% else %}
+                        <div style="width:100%;height:150px;background:repeating-linear-gradient(135deg,oklch(93% 0.035 35) 0px,oklch(93% 0.035 35) 8px,oklch(96% 0.02 35) 8px,oklch(96% 0.02 35) 16px);display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:oklch(55% 0.05 40);">No image</div>
+                    {% endif %}
+                    <div style="padding:16px;">
+                        <h3 style="font-size:15px;font-weight:600;margin:0;">{{ product.name }}</h3>
+                        <p style="font-size:13px;color:var(--muted);margin:6px 0 12px;min-height:34px;">{{ product.description|truncatewords:12 }}</p>
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <div>
+                                <div class="font-serif" style="font-size:20px;font-weight:700;color:var(--primary);">₹{{ product.price|floatformat:2 }}</div>
+                                <div style="font-size:12px;color:var(--faint);">Stock: {{ product.quantity_available }}</div>
                             </div>
-                        {% endif %}
-                        <div class="p-6">
-                            <h3 class="text-lg font-semibold text-gray-900">{{ product.name }}</h3>
-                            <p class="text-sm text-gray-600 mt-2">{{ product.description|truncatewords:15 }}</p>
-                            
-                            <div class="mt-4 flex justify-between items-center">
-                                <div>
-                                    <span class="text-2xl font-bold text-blue-600">₹{{ product.price|floatformat:2 }}</span>
-                                    <p class="text-sm text-gray-500">Stock: {{ product.quantity_available }}</p>
-                                </div>
-                                <div class="space-x-2">
-                                    <a href="{% url 'edit_product' product.id %}" class="bg-blue-600 text-white py-1 px-3 rounded hover:bg-blue-700 text-sm inline-block">
-                                        Edit
-                                    </a>
-                                    <a href="{% url 'delete_product' product.id %}" class="bg-red-600 text-white py-1 px-3 rounded hover:bg-red-700 text-sm inline-block">
-                                        Delete
-                                    </a>
-                                </div>
+                            <div style="display:flex;gap:8px;">
+                                <a href="{% url 'edit_product' product.id %}" style="font-size:13px;font-weight:600;">Edit</a>
+                                <a href="{% url 'delete_product' product.id %}" style="font-size:13px;font-weight:600;color:var(--danger);">Delete</a>
                             </div>
                         </div>
                     </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            <div class="bg-white shadow rounded-lg p-8 text-center">
-                <p class="text-gray-500 text-lg">No products found.</p>
-                <a href="{% url 'create_product' %}" class="text-blue-600 hover:text-blue-800 font-medium mt-2">Create your first product</a>
-            </div>
-        {% endif %}
-    </main>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card" style="padding:40px;text-align:center;color:var(--muted);">
+            No products found. <a href="{% url 'create_product' %}" style="font-weight:600;">Create your first product</a>
+        </div>
+    {% endif %}
 </div>
 {% endblock %}

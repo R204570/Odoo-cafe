@@ -1,66 +1,64 @@
 {% extends "base/base.html" %}
 
-{% block title %}Floors Management{% endblock %}
+{% block title %}Tables &amp; Floors - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="container mt-5">
-    <div class="row mb-4">
-        <div class="col-md-8">
-            <h1 class="font-semibold text-gray-900">Floors Management</h1>
-            <p class="text-gray-600">Manage your hotel floors and tables</p>
-        </div>
+<div style="max-width:1100px;">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0;">Tables &amp; Floors</h1>
+        <button type="button" class="btn-primary" style="padding:10px 18px;font-size:14px;"
+                onclick="document.getElementById('addFloorForm').style.display = (document.getElementById('addFloorForm').style.display==='block'?'none':'block')">+ Add Floor</button>
     </div>
+    <p style="font-size:14px;color:var(--muted);margin:0 0 18px;">Create floors and manage their tables — all from here.</p>
+
+    <!-- Add floor (inline) -->
+    <form id="addFloorForm" method="post" action="{% url 'create_floor' %}" class="card" style="display:none;padding:18px;margin-bottom:18px;">
+        {% csrf_token %}
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;">
+            <div style="flex:1 1 200px;">
+                <label style="display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px;">Floor name</label>
+                <input type="text" name="name" required placeholder="e.g. Ground Floor"
+                       style="width:100%;padding:.6rem .8rem;border:1px solid var(--border);border-radius:10px;font-family:inherit;">
+            </div>
+            <div style="flex:2 1 260px;">
+                <label style="display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px;">Description (optional)</label>
+                <input type="text" name="description" placeholder="Short description"
+                       style="width:100%;padding:.6rem .8rem;border:1px solid var(--border);border-radius:10px;font-family:inherit;">
+            </div>
+            <button type="submit" class="btn-primary" style="padding:.6rem 1.2rem;font-size:14px;">Create</button>
+        </div>
+    </form>
 
     {% if floors %}
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;">
             {% for floor in floors %}
-                <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
-                    <div class="flex justify-between items-start mb-4">
+                <div class="card" style="padding:20px;" data-reveal>
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
                         <div>
-                            <h2 class="text-xl font-bold text-gray-900">{{ floor.name }}</h2>
-                            {% if floor.description %}
-                                <p class="text-sm text-gray-600 mt-1">{{ floor.description }}</p>
-                            {% endif %}
+                            <div class="font-serif" style="font-weight:600;font-size:16px;">{{ floor.name }}</div>
+                            {% if floor.description %}<div style="font-size:12px;color:var(--muted);margin-top:2px;">{{ floor.description }}</div>{% endif %}
                         </div>
-                        <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
-                            {% if floor.is_active %}Active{% else %}Inactive{% endif %}
-                        </span>
+                        <span class="pill {% if floor.is_active %}pill-green{% else %}pill-grey{% endif %}">{% if floor.is_active %}Active{% else %}Inactive{% endif %}</span>
                     </div>
-
-                    <div class="space-y-2 mb-4">
-                        <div class="flex justify-between text-sm">
-                            <span class="text-gray-600">Total Tables:</span>
-                            <span class="font-semibold text-gray-900">{{ floor.table_count }}</span>
-                        </div>
-                        <div class="flex justify-between text-sm">
-                            <span class="text-gray-600">Occupied:</span>
-                            <span class="font-semibold text-red-600">{{ floor.occupied_tables }}</span>
-                        </div>
-                        <div class="flex justify-between text-sm">
-                            <span class="text-gray-600">Available:</span>
-                            <span class="font-semibold text-green-600">{{ floor.active_tables }}</span>
-                        </div>
+                    <div style="display:flex;gap:16px;margin-bottom:14px;">
+                        <div><div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Tables</div><div class="font-serif" style="font-size:20px;font-weight:700;">{{ floor.table_count }}</div></div>
+                        <div><div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Occupied</div><div class="font-serif" style="font-size:20px;font-weight:700;color:oklch(45% 0.15 25);">{{ floor.occupied_tables }}</div></div>
+                        <div><div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Available</div><div class="font-serif" style="font-size:20px;font-weight:700;color:var(--green);">{{ floor.active_tables }}</div></div>
                     </div>
-
-                    <div class="border-t pt-4">
-                        <a href="{% url 'floor_detail' floor.pk %}" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded transition">
-                            View Floor Details
-                        </a>
+                    <div style="display:flex;gap:10px;align-items:center;border-top:1px solid var(--border);padding-top:14px;">
+                        <a href="{% url 'floor_detail' floor.pk %}" class="btn-primary" style="padding:8px 16px;font-size:13px;">Manage tables</a>
+                        <form method="post" action="{% url 'delete_floor' floor.pk %}" onsubmit="return confirm('Delete this floor and all its tables?')" style="margin-left:auto;">
+                            {% csrf_token %}
+                            <button type="submit" style="background:none;border:none;color:var(--danger);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;">Delete</button>
+                        </form>
                     </div>
                 </div>
             {% endfor %}
         </div>
     {% else %}
-        <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded">
-            <p class="text-yellow-800">No floors found. Please create floors from the admin panel.</p>
+        <div class="card" style="padding:40px;text-align:center;color:var(--muted);">
+            No floors yet. Click <strong>+ Add Floor</strong> to create your first one.
         </div>
     {% endif %}
-
-    <div class="mt-8 bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
-        <h3 class="font-semibold text-blue-900 mb-2">Need to manage floors and tables?</h3>
-        <a href="{% url 'admin:index' %}" class="text-blue-600 hover:text-blue-800 font-medium">
-            Go to Admin Panel →
-        </a>
-    </div>
 </div>
 {% endblock %}

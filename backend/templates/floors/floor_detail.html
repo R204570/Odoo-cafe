@@ -1,148 +1,106 @@
 {% extends "base/base.html" %}
 
-{% block title %}{{ floor.name }}{% endblock %}
+{% block title %}{{ floor.name }} - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="container mt-5">
-    <div class="row mb-4">
-        <div class="col-md-12">
-            <a href="{% url 'floors' %}" class="text-blue-600 hover:text-blue-800 font-medium mb-4 inline-block">
-                ← Back to Floors
-            </a>
-            <h1 class="font-semibold text-gray-900">{{ floor.name }}</h1>
-            {% if floor.description %}
-                <p class="text-gray-600 mt-2">{{ floor.description }}</p>
-            {% endif %}
+<div style="max-width:1100px;">
+    <a href="{% url 'floors' %}" style="font-size:13px;font-weight:600;">← Back to Tables &amp; Floors</a>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin:10px 0 20px;">
+        <div>
+            <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0;">{{ floor.name }}</h1>
+            {% if floor.description %}<p style="font-size:14px;color:var(--muted);margin:2px 0 0;">{{ floor.description }}</p>{% endif %}
         </div>
+        <button type="button" class="btn-primary" style="padding:10px 18px;font-size:14px;"
+                onclick="var f=document.getElementById('addTableForm');f.style.display=(f.style.display==='block'?'none':'block')">+ Add Table</button>
     </div>
 
-    <!-- Floor Statistics -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-lg shadow-md p-4 border-l-4 border-blue-500">
-            <p class="text-gray-600 text-sm">Total Tables</p>
-            <p class="text-3xl font-bold text-blue-600">{{ total_tables }}</p>
+    <!-- Add table (inline) -->
+    <form id="addTableForm" method="post" action="{% url 'create_table' floor.pk %}" class="card" style="display:none;padding:18px;margin-bottom:18px;">
+        {% csrf_token %}
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;">
+            <div style="flex:1 1 140px;">
+                <label style="display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px;">Table number</label>
+                <input type="number" name="table_number" min="1" required placeholder="e.g. 5"
+                       style="width:100%;padding:.6rem .8rem;border:1px solid var(--border);border-radius:10px;font-family:inherit;">
+            </div>
+            <div style="flex:1 1 140px;">
+                <label style="display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px;">Seating capacity</label>
+                <input type="number" name="seating_capacity" min="1" value="4"
+                       style="width:100%;padding:.6rem .8rem;border:1px solid var(--border);border-radius:10px;font-family:inherit;">
+            </div>
+            <button type="submit" class="btn-primary" style="padding:.6rem 1.2rem;font-size:14px;">Add table</button>
         </div>
-        <div class="bg-white rounded-lg shadow-md p-4 border-l-4 border-red-500">
-            <p class="text-gray-600 text-sm">Occupied</p>
-            <p class="text-3xl font-bold text-red-600">{{ occupied_tables }}</p>
-        </div>
-        <div class="bg-white rounded-lg shadow-md p-4 border-l-4 border-green-500">
-            <p class="text-gray-600 text-sm">Available</p>
-            <p class="text-3xl font-bold text-green-600">{{ available_tables }}</p>
-        </div>
-        <div class="bg-white rounded-lg shadow-md p-4 border-l-4 border-yellow-500">
-            <p class="text-gray-600 text-sm">Status</p>
-            <p class="text-lg font-bold {% if floor.is_active %}text-green-600{% else %}text-gray-600{% endif %}">
-                {% if floor.is_active %}Active{% else %}Inactive{% endif %}
-            </p>
-        </div>
+    </form>
+
+    <!-- Stats -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:20px;">
+        <div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600;">Total</div><div class="font-serif" style="font-size:26px;font-weight:700;color:var(--primary);">{{ total_tables }}</div></div>
+        <div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600;">Occupied</div><div class="font-serif" style="font-size:26px;font-weight:700;color:oklch(45% 0.15 25);">{{ occupied_tables }}</div></div>
+        <div class="card" style="padding:16px;"><div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600;">Available</div><div class="font-serif" style="font-size:26px;font-weight:700;color:var(--green);">{{ available_tables }}</div></div>
     </div>
 
-    <!-- Tables Section -->
-    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-        <h2 class="text-xl font-bold text-gray-900 mb-4">Tables</h2>
-        
+    <!-- Tables -->
+    <div class="card" style="padding:22px;margin-bottom:20px;">
+        <h3 style="font-size:16px;font-weight:600;margin:0 0 16px;">Tables</h3>
         {% if tables %}
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;">
                 {% for table in tables %}
-                    <div class="bg-white border-2 rounded-lg p-4 text-center {% if table.status == 'occupied' %}border-red-500 bg-red-50{% else %}border-green-500 bg-green-50{% endif %}">
-                        <p class="text-gray-600 text-sm">Table</p>
-                        <p class="text-3xl font-bold text-gray-900">#{{ table.table_number }}</p>
-                        <p class="text-sm mt-2">
-                            <span class="px-2 py-1 rounded text-white font-medium {% if table.status == 'occupied' %}bg-red-600{% else %}bg-green-600{% endif %}">
-                                {% if table.status == 'occupied' %}Occupied{% else %}Available{% endif %}
-                            </span>
-                        </p>
-                        <p class="text-xs text-gray-600 mt-2">Seats: {{ table.seating_capacity }}</p>
+                    {% if table.status == 'occupied' %}
+                        <div style="border:1px solid oklch(80% 0.08 25);background:oklch(96% 0.02 25);border-radius:14px;padding:14px;text-align:center;">
+                    {% elif table.status == 'reserved' %}
+                        <div style="border:1px solid oklch(82% 0.08 75);background:oklch(97% 0.02 75);border-radius:14px;padding:14px;text-align:center;">
+                    {% elif table.status == 'closed' %}
+                        <div style="border:1px solid var(--border);background:var(--chip);border-radius:14px;padding:14px;text-align:center;">
+                    {% else %}
+                        <div style="border:1px solid oklch(80% 0.05 145);background:oklch(97% 0.02 145);border-radius:14px;padding:14px;text-align:center;">
+                    {% endif %}
+                        <div class="font-serif" style="font-size:22px;font-weight:700;">#{{ table.table_number }}</div>
+                        <div style="font-size:11px;color:var(--muted);margin-top:2px;">{{ table.seating_capacity }} seats</div>
+                        <form method="post" action="{% url 'update_table' table.pk %}" style="margin-top:10px;">
+                            {% csrf_token %}
+                            <select name="status" onchange="this.form.submit()"
+                                    style="width:100%;font-size:12px;padding:5px 6px;border:1px solid var(--border);border-radius:8px;font-family:inherit;background:#fff;">
+                                {% for value, label in table.TABLE_STATUS_CHOICES %}
+                                    <option value="{{ value }}" {% if table.status == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
                         {% if table.current_order %}
-                            <p class="text-xs text-gray-600 mt-1">Order: {{ table.current_order.order_number }}</p>
+                            <div style="font-size:10px;color:var(--muted);margin-top:6px;">Order {{ table.current_order.order_number|default:table.current_order.id|truncatechars:8 }}</div>
                         {% endif %}
+                        <form method="post" action="{% url 'delete_table' table.pk %}" onsubmit="return confirm('Delete table #{{ table.table_number }}?')" style="margin-top:6px;">
+                            {% csrf_token %}
+                            <button type="submit" style="background:none;border:none;color:var(--danger);font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;">Delete</button>
+                        </form>
                     </div>
                 {% endfor %}
             </div>
         {% else %}
-            <p class="text-gray-600">No tables on this floor.</p>
+            <p style="color:var(--muted);font-size:14px;">No tables on this floor yet — use <strong>+ Add Table</strong>.</p>
         {% endif %}
     </div>
 
-    <!-- Active Orders Section -->
-    {% if floor_orders %}
-        <div class="bg-white rounded-lg shadow-md p-6">
-            <h2 class="text-xl font-bold text-gray-900 mb-4">Active Orders on {{ floor.name }}</h2>
-            
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead class="bg-gray-100 border-b">
-                        <tr>
-                            <th class="px-4 py-2 text-left">Order #</th>
-                            <th class="px-4 py-2 text-left">Table</th>
-                            <th class="px-4 py-2 text-left">Customer</th>
-                            <th class="px-4 py-2 text-left">Items</th>
-                            <th class="px-4 py-2 text-left">Amount</th>
-                            <th class="px-4 py-2 text-left">Status</th>
-                            <th class="px-4 py-2 text-left">Created</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for order in floor_orders %}
-                            <tr class="border-b hover:bg-gray-50">
-                                <td class="px-4 py-2 font-semibold">{{ order.order_number }}</td>
-                                <td class="px-4 py-2">
-                                    {% if order.order_table %}
-                                        Table #{{ order.order_table.table_number }}
-                                    {% else %}
-                                        N/A
-                                    {% endif %}
-                                </td>
-                                <td class="px-4 py-2">
-                                    <div class="flex items-center gap-2">
-                                        <div class="w-6 h-6 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
-                                            {% if order.customer and order.customer.profile_image %}
-                                                <img src="{{ order.customer.profile_image.url }}" alt="{{ order.customer.name }}" class="w-full h-full object-cover">
-                                            {% else %}
-                                                <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24">
-                                                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path>
-                                                </svg>
-                                            {% endif %}
-                                        </div>
-                                        <span>{{ order.customer.name|default:"Walk-in" }}</span>
-                                    </div>
-                                </td>
-                                <td class="px-4 py-2">
-                                    <div class="flex gap-1">
-                                        {% for item in order.items.all|slice:":2" %}
-                                            <div class="w-6 h-6 rounded bg-gray-200 overflow-hidden text-xs flex items-center justify-center" title="{{ item.product.name }}">
-                                                {% if item.product.image %}
-                                                    <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="w-full h-full object-cover">
-                                                {% else %}
-                                                    📦
-                                                {% endif %}
-                                            </div>
-                                        {% endfor %}
-                                        {% if order.items.count > 2 %}
-                                            <div class="w-6 h-6 rounded bg-gray-100 text-xs flex items-center justify-center text-gray-600">
-                                                +{{ order.items.count|add:"-2" }}
-                                            </div>
-                                        {% endif %}
-                                    </div>
-                                </td>
-                                <td class="px-4 py-2 font-semibold">₹{{ order.total_amount }}</td>
-                                <td class="px-4 py-2">
-                                    <span class="px-2 py-1 rounded text-white text-xs font-medium {% if order.status == 'pending' %}bg-yellow-600{% elif order.status == 'in_progress' %}bg-blue-600{% else %}bg-green-600{% endif %}">
-                                        {{ order.get_status_display }}
-                                    </span>
-                                </td>
-                                <td class="px-4 py-2 text-xs text-gray-600">{{ order.created_at|date:"d/m/Y H:i" }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+    <!-- Active orders -->
+    <div class="card" style="padding:22px;">
+        <h3 style="font-size:16px;font-weight:600;margin:0 0 14px;">Active Orders</h3>
+        {% if floor_orders %}
+            <div style="display:flex;flex-direction:column;gap:10px;">
+                {% for order in floor_orders %}
+                    <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);">
+                        <div>
+                            <div style="font-weight:600;font-size:14px;">{{ order.order_number|default:order.id|truncatechars:12 }}</div>
+                            <div style="font-size:13px;color:var(--muted);">{% if order.order_table %}Table #{{ order.order_table.table_number }} · {% endif %}{{ order.customer.name|default:"Walk-in" }}</div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:14px;">
+                            <span class="pill {% if order.status == 'pending' %}pill-amber{% elif order.status == 'in_progress' %}pill-grey{% else %}pill-green{% endif %}">{{ order.get_status_display }}</span>
+                            <span style="font-weight:700;font-size:14px;">₹{{ order.total_amount|floatformat:2 }}</span>
+                        </div>
+                    </div>
+                {% endfor %}
             </div>
-        </div>
-    {% else %}
-        <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
-            <p class="text-blue-800">No active orders on this floor.</p>
-        </div>
-    {% endif %}
+        {% else %}
+            <p style="color:var(--muted);font-size:14px;">No active orders on this floor.</p>
+        {% endif %}
+    </div>
 </div>
 {% endblock %}

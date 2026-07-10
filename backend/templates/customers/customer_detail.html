@@ -1,0 +1,65 @@
+{% extends "base/base.html" %}
+
+{% block title %}{{ customer.name }} - Purchase History{% endblock %}
+
+{% block content %}
+<div style="max-width:1000px;">
+    <a href="{% url 'customers' %}" style="font-size:13px;font-weight:600;">← Back to Customers</a>
+
+    <!-- Profile header -->
+    <div class="card" style="padding:22px;margin:10px 0 18px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;">
+        <div style="width:56px;height:56px;border-radius:50%;overflow:hidden;background:oklch(93% 0.035 35);display:flex;align-items:center;justify-content:center;color:var(--primary);font-weight:700;font-size:22px;flex-shrink:0;">
+            {% if customer.profile_image %}<img src="{{ customer.profile_image.url }}" alt="" style="width:100%;height:100%;object-fit:cover;">{% else %}{{ customer.first_name|first|upper }}{% endif %}
+        </div>
+        <div style="flex:1 1 200px;">
+            <h1 class="font-serif" style="font-size:24px;font-weight:700;margin:0;">{{ customer.name }}</h1>
+            <div style="font-size:13px;color:var(--muted);margin-top:2px;">
+                {% if customer.phone %}<i class="fas fa-phone" style="margin-right:4px;"></i>{{ customer.phone }}{% endif %}
+                {% if customer.email %}<span style="margin-left:10px;"><i class="fas fa-envelope" style="margin-right:4px;"></i>{{ customer.email }}</span>{% endif %}
+            </div>
+        </div>
+        <a href="{% url 'edit_customer' customer.id %}" class="btn-ghost" style="padding:8px 16px;font-size:13px;">Edit</a>
+    </div>
+
+    <!-- Stats -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:18px;">
+        <div class="card" style="padding:16px;">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Loyalty points</div>
+            <div class="font-serif" style="font-size:26px;font-weight:700;color:var(--primary);">{{ customer.loyalty_points }}</div>
+        </div>
+        <div class="card" style="padding:16px;">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Total spent</div>
+            <div class="font-serif" style="font-size:26px;font-weight:700;">₹{{ total_spent|floatformat:2 }}</div>
+        </div>
+        <div class="card" style="padding:16px;">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Orders</div>
+            <div class="font-serif" style="font-size:26px;font-weight:700;">{{ order_count }}</div>
+        </div>
+        <div class="card" style="padding:16px;">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Paid</div>
+            <div class="font-serif" style="font-size:26px;font-weight:700;">{{ paid_count }}</div>
+        </div>
+    </div>
+
+    <!-- Purchase history -->
+    <h2 style="font-size:17px;font-weight:600;margin:0 0 12px;">Purchase History</h2>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+        {% for order in orders %}
+            <div class="card" style="padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+                <div style="flex:1 1 200px;">
+                    <div style="font-weight:600;font-size:14px;">{{ order.invoice_number }}</div>
+                    <div style="font-size:12px;color:var(--muted);">{{ order.created_at|date:"M d, Y · H:i" }} · {{ order.items.count }} item{{ order.items.count|pluralize }}{% if order.order_table %} · Table #{{ order.order_table.table_number }}{% endif %}</div>
+                </div>
+                <span class="pill {% if order.payment_status == 'completed' %}pill-green{% elif order.payment_status == 'refunded' %}pill-grey{% elif order.payment_status == 'failed' %}pill-red{% else %}pill-amber{% endif %}">{{ order.get_payment_status_display }}</span>
+                <span style="font-weight:700;font-size:15px;min-width:90px;text-align:right;">₹{{ order.total_amount|floatformat:2 }}</span>
+                <div style="display:flex;gap:12px;">
+                    <a href="{% url 'order_detail' order.id %}" style="font-size:13px;font-weight:600;">View</a>
+                    <a href="{% url 'order_invoice' order.id %}" style="font-size:13px;font-weight:600;">Invoice</a>
+                </div>
+            </div>
+        {% empty %}
+            <div class="card" style="padding:36px;text-align:center;color:var(--muted);">No purchases yet.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

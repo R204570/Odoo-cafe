@@ -8,15 +8,131 @@ from datetime import timedelta
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.urls import reverse
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_exempt
 import logging
 
-from apps.orders.models import Order, OrderItem, Customer
+from apps.orders.models import Order, OrderItem, Customer, GST_RATE
 from apps.products.models import Product
 from apps.users.models import User
 from apps.tables.models import Floor, Table
 from apps.orders.razorpay_service import razorpay_service
 
 logger = logging.getLogger(__name__)
+
+# Loyalty program: earn points worth 10% of the amount spent (₹190 -> 19 pts);
+# 1 point redeems for ₹1.
+POINTS_EARN_PERCENT = 10      # points earned = 10% of the amount paid
+RUPEE_VALUE_PER_POINT = 1     # 1 point redeems for ₹1
+
+
+def apply_loyalty_on_payment(order):
+    """Award loyalty points when an order is paid, exactly once.
+
+    Redeemed points are *already* deducted at order creation (reserved), so this
+    only awards. Business rule: an order that redeemed points earns NOTHING —
+    you either spend points or earn them, never both on the same purchase.
+    Idempotent via the ``loyalty_processed`` flag so retries never double up.
+    """
+    if order is None or order.loyalty_processed or not order.customer_id:
+        return
+    customer = order.customer
+    if customer is None:
+        return
+
+    earned = 0
+    if not order.points_redeemed:
+        # No redemption on this order -> award 10% of the amount paid.
+        earned = int(float(order.total_amount) * POINTS_EARN_PERCENT / 100)
+        customer.loyalty_points = customer.loyalty_points + earned
+        customer.save(update_fields=['loyalty_points'])
+
+    order.points_earned = earned
+    order.loyalty_processed = True
+    order.save(update_fields=['points_earned', 'loyalty_processed'])
+
+
+def release_loyalty_reservation(order):
+    """Give back points reserved for an order that was never paid (cancelled /
+    dismissed). Idempotent: once the reservation is cleared it won't refund
+    twice, and a paid order is never touched.
+    """
+    if order is None or not order.customer_id or not order.points_redeemed:
+        return
+    if order.payment_status == 'completed':
+        return
+    customer = order.customer
+    if customer is not None:
+        customer.loyalty_points = customer.loyalty_points + order.points_redeemed
+        customer.save(update_fields=['loyalty_points'])
+    order.points_redeemed = 0
+    order.discount = 0
+    order.save(update_fields=['points_redeemed', 'discount'])
+
+
+def deduct_stock_on_payment(order):
+    """Reduce product stock for every line item of a paid order, exactly once
+    (guarded by ``stock_deducted``), and record it in the inventory log.
+    """
+    if order is None or order.stock_deducted:
+        return
+    from apps.products.models import InventoryLog
+    for item in order.orderitem_set.select_related('product').all():
+        product = item.product
+        if product is None:
+            continue
+        product.quantity_available = max(0, product.quantity_available - item.quantity)
+        product.save(update_fields=['quantity_available'])
+        try:
+            InventoryLog.objects.create(
+                product=product, quantity_change=-item.quantity,
+                reason='sale', reference_id=order.invoice_number,
+            )
+        except Exception:
+            pass
+    order.stock_deducted = True
+    order.save(update_fields=['stock_deducted'])
+
+
+def restore_stock_on_refund(order):
+    """Put stock back for a refunded/cancelled order (idempotent via the flag)."""
+    if order is None or not order.stock_deducted:
+        return
+    from apps.products.models import InventoryLog
+    for item in order.orderitem_set.select_related('product').all():
+        product = item.product
+        if product is None:
+            continue
+        product.quantity_available = product.quantity_available + item.quantity
+        product.save(update_fields=['quantity_available'])
+        try:
+            InventoryLog.objects.create(
+                product=product, quantity_change=item.quantity,
+                reason='return', reference_id=order.invoice_number,
+            )
+        except Exception:
+            pass
+    order.stock_deducted = False
+    order.save(update_fields=['stock_deducted'])
+
+
+def reverse_loyalty_on_refund(order):
+    """Undo an order's loyalty effects when it is refunded: give back the points
+    the customer redeemed and claw back the points the order earned. Idempotent —
+    once reversed the counters are zeroed so it won't run again.
+    """
+    if order is None or not order.customer_id:
+        return
+    customer = order.customer
+    if customer is None:
+        return
+    delta = int(order.points_redeemed or 0) - int(order.points_earned or 0)
+    if delta:
+        customer.loyalty_points = max(0, customer.loyalty_points + delta)
+        customer.save(update_fields=['loyalty_points'])
+    order.points_redeemed = 0
+    order.points_earned = 0
+    order.save(update_fields=['points_redeemed', 'points_earned'])
 
 
 def cleanup_table_statuses():
@@ -98,6 +214,47 @@ class OrderDetailView(LoginRequiredMixin, DetailView):
     login_url = 'login'
 
 
+class InvoiceView(DetailView):
+    """Printable GST invoice for one order.
+
+    Public (addressed by an unguessable UUID) so staff can open it from the bill
+    history and the customer can open it from their order-tracking screen.
+    """
+    model = Order
+    template_name = 'orders/invoice.html'
+    context_object_name = 'order'
+
+
+class TransactionsView(LoginRequiredMixin, ListView):
+    """Financial ledger — every order that moved money (paid or refunded),
+    with running totals. This is the admin 'Transactions' history.
+    """
+    model = Order
+    template_name = 'orders/transactions.html'
+    context_object_name = 'transactions'
+    paginate_by = 25
+    login_url = 'login'
+
+    def get_queryset(self):
+        return (Order.objects
+                .filter(payment_status__in=['completed', 'refunded'])
+                .select_related('customer')
+                .order_by('-updated_at'))
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        completed = Order.objects.filter(payment_status='completed')
+        refunded = Order.objects.filter(payment_status='refunded')
+        collected = completed.aggregate(Sum('total_amount'))['total_amount__sum'] or 0
+        refunded_amt = refunded.aggregate(Sum('total_amount'))['total_amount__sum'] or 0
+        context['total_collected'] = collected
+        context['total_refunded'] = refunded_amt
+        context['net_revenue'] = float(collected) - float(refunded_amt)
+        context['gst_collected'] = completed.aggregate(Sum('tax'))['tax__sum'] or 0
+        context['txn_count'] = completed.count() + refunded.count()
+        return context
+
+
 class CreateOrderView(LoginRequiredMixin, TemplateView):
     template_name = 'orders/create_order.html'
     login_url = 'login'
@@ -117,13 +274,22 @@ class CreateOrderView(LoginRequiredMixin, TemplateView):
     def post(self, request, *args, **kwargs):
         import json
         from apps.orders.models import OrderItem
+        from django.core.exceptions import ValidationError
 
-        items_data = json.loads(request.POST.get('items', '[]'))
+        try:
+            items_data = json.loads(request.POST.get('items', '[]'))
+            if not isinstance(items_data, list):
+                items_data = []
+        except (ValueError, TypeError):
+            items_data = []
         customer_id = request.POST.get('customer_id', '').strip()
         customer_id = customer_id if customer_id and customer_id != 'null' else None
         manual_customer_name = request.POST.get('manual_customer_name', '').strip()
         manual_customer_name = manual_customer_name if manual_customer_name and manual_customer_name != 'null' else None
-        discount = float(request.POST.get('discount', 0))
+        try:
+            discount = float(request.POST.get('discount', 0) or 0)
+        except (ValueError, TypeError):
+            discount = 0.0
         floor_id = request.POST.get('floor_id', '').strip()
         floor_id = floor_id if floor_id and floor_id != 'null' else None
         table_id = request.POST.get('table_id', '').strip()
@@ -165,37 +331,56 @@ class CreateOrderView(LoginRequiredMixin, TemplateView):
             )
             customer_id = new_customer.id
 
-        # Create order
+        # Create order (discount clamped below, once the bill total is known).
         order = Order.objects.create(
             customer_id=customer_id if customer_id else None,
-            discount=discount,
+            discount=0,
             status='pending',
             payment_status='pending',
             floor=floor,
             order_table=table
         )
 
-        # Update table status to occupied if table is assigned
+        # Add items — SECURITY: price ALWAYS comes from the database, never from
+        # the client payload (which could be tampered with); quantity is coerced
+        # to a positive integer.
+        for item_data in items_data:
+            if not isinstance(item_data, dict):
+                continue
+            try:
+                product = Product.objects.get(id=item_data.get('product_id'), is_active=True)
+            except (Product.DoesNotExist, ValidationError, ValueError, TypeError):
+                continue
+            try:
+                qty = int(item_data.get('quantity', 0))
+            except (TypeError, ValueError):
+                qty = 0
+            if qty < 1:
+                continue
+            OrderItem.objects.create(
+                order=order, product=product, quantity=qty, price=product.price,
+            )
+
+        # Reject an order that ended up with no valid line items.
+        if not order.orderitem_set.exists():
+            order.delete()
+            messages.error(request, 'No valid items in the order.')
+            return redirect('create_order')
+
+        # Server computes subtotal + 18% GST; the discount is clamped so it can
+        # never exceed the bill or push the total negative.
+        order.calculate_totals()
+        gross = float(order.subtotal) + float(order.tax)
+        order.discount = max(0.0, min(discount, gross))
+        order.calculate_totals()
+
+        # Occupy the table only now that the order is known-valid.
         if table:
             table.status = 'occupied'
             table.current_order = order
             table.save()
 
-        # Add items
-        for item_data in items_data:
-            product = Product.objects.get(id=item_data['product_id'])
-            OrderItem.objects.create(
-                order=order,
-                product=product,
-                quantity=item_data['quantity'],
-                price=item_data['price']
-            )
-
-        # Calculate totals
-        order.calculate_totals()
         order.save()
-
-        from django.shortcuts import redirect
         return redirect('process_payment', pk=order.id)
 
 
@@ -255,11 +440,15 @@ class CreateCustomerAjaxView(LoginRequiredMixin, View):
 
 
 class PaymentProcessView(LoginRequiredMixin, DetailView):
+    # Staff-only. Customers never reach this page anymore — they pay through the
+    # inline Razorpay flow on the checkout page (CustomerCheckoutView +
+    # signature-verified CustomerPaymentConfirmView). Keeping this gated means
+    # the "mark paid" path can only be triggered by an authenticated cashier.
     model = Order
     template_name = 'orders/process_payment_new.html'
     context_object_name = 'order'
     login_url = 'login'
-    
+
     def post(self, request, *args, **kwargs):
         """Handle payment submission"""
         from django.http import JsonResponse
@@ -361,11 +550,38 @@ class PaymentProcessView(LoginRequiredMixin, DetailView):
         
         # If payment confirmed from modal
         if payment_confirmed:
+            # For online payments, NEVER trust a bare "payment_confirmed" flag —
+            # a forged POST could otherwise mark any order paid. Require the
+            # Razorpay payment id + signature and verify them against the order's
+            # Razorpay order id before recording payment.
+            if payment_method in ('razorpay', 'upi'):
+                rzp_payment_id = request.POST.get('razorpay_payment_id')
+                rzp_signature = request.POST.get('razorpay_signature')
+                rzp_order_id = request.POST.get('razorpay_order_id') or order.razorpay_order_id
+                verified = False
+                if rzp_payment_id and rzp_signature and rzp_order_id:
+                    try:
+                        verified = razorpay_service.verify_payment(
+                            rzp_payment_id, rzp_order_id, rzp_signature
+                        )
+                    except Exception as e:
+                        logger.error(f"Payment verify error (order {order.id}): {e}", exc_info=True)
+                        verified = False
+                if not verified:
+                    order.payment_status = 'failed'
+                    order.save(update_fields=['payment_status'])
+                    return JsonResponse(
+                        {'success': False, 'error': 'Payment verification failed'}, status=400
+                    )
+                order.razorpay_payment_id = rzp_payment_id
+
             order.payment_status = 'completed'
             order.status = 'pending'
             order.kitchen_status = 'pending'  # Initialize kitchen status
             order.save()
-            
+            apply_loyalty_on_payment(order)
+            deduct_stock_on_payment(order)
+
             # Redirect to order tracking page for QR orders, dashboard for regular orders
             if order.is_qr_order:
                 redirect_url = reverse('order_tracking', kwargs={'order_id': order.id})
@@ -439,6 +655,8 @@ class PaymentProcessView(LoginRequiredMixin, DetailView):
                     order.payment_status = 'completed'
                     order.status = 'pending'
                     order.save()
+                    apply_loyalty_on_payment(order)
+                    deduct_stock_on_payment(order)
                     messages.success(request, 'Order completed. Payment method: Cash')
                     return redirect('order_detail', pk=order.id)
                     
@@ -452,15 +670,19 @@ class PaymentProcessView(LoginRequiredMixin, DetailView):
                 order.payment_status = 'completed'
                 order.status = 'pending'
                 order.save()
+                apply_loyalty_on_payment(order)
+                deduct_stock_on_payment(order)
                 messages.success(request, f'Order completed. Payment recorded as cash.')
                 return redirect('order_detail', pk=order.id)
         else:
-            # For non-Cashfree payments, mark as completed
+            # For cash / counter payments, mark as completed
             order.payment_status = 'completed'
             order.status = 'pending'
             order.kitchen_status = 'pending'  # Initialize kitchen status
             order.save()
-            
+            apply_loyalty_on_payment(order)
+            deduct_stock_on_payment(order)
+
             # Determine redirect based on order type
             if order.is_qr_order:
                 redirect_url = reverse('order_tracking', kwargs={'order_id': order.id})
@@ -499,22 +721,44 @@ class RefundOrderView(LoginRequiredMixin, DetailView):
 
     def post(self, request, *args, **kwargs):
         order = self.get_object()
-        from apps.orders.cashfree_service import CashfreePaymentService
-        
-        cashfree_service = CashfreePaymentService()
-        try:
-            cashfree_service.refund_payment(
-                order.razorpay_order_id
-            )
-            order.payment_status = 'refunded'
-            order.save()
-            from django.contrib import messages
-            messages.success(request, 'Refund processed successfully')
-        except Exception as e:
-            from django.contrib import messages
-            messages.error(request, f'Refund failed: {str(e)}')
 
-        from django.shortcuts import redirect
+        # Guard against double refunds.
+        if order.payment_status == 'refunded':
+            messages.info(request, 'This order has already been refunded.')
+            return redirect('order_detail', pk=order.id)
+
+        # If it was paid online through Razorpay, reverse it at the gateway.
+        # Cash / counter orders (no payment id, or mock mode) are just refunded
+        # in our own books.
+        if order.razorpay_payment_id and not razorpay_service.is_mock:
+            try:
+                result = razorpay_service.refund_payment(
+                    order.razorpay_payment_id, amount=float(order.total_amount)
+                )
+                if not result.get('success'):
+                    messages.error(request, f"Refund failed: {result.get('error', 'gateway error')}")
+                    return redirect('order_detail', pk=order.id)
+            except Exception as e:
+                logger.error(f"Refund error for order {order.id}: {e}", exc_info=True)
+                messages.error(request, f'Refund failed: {str(e)}')
+                return redirect('order_detail', pk=order.id)
+
+        # Reverse loyalty (return redeemed points, remove earned points) and
+        # put the stock back on the shelf.
+        reverse_loyalty_on_refund(order)
+        restore_stock_on_refund(order)
+
+        order.payment_status = 'refunded'
+        order.status = 'refunded'
+        order.save(update_fields=['payment_status', 'status'])
+
+        # Free the table so it can seat new guests.
+        if order.order_table and order.order_table.current_order_id == order.id:
+            order.order_table.status = 'available'
+            order.order_table.current_order = None
+            order.order_table.save()
+
+        messages.success(request, 'Refund processed successfully.')
         return redirect('order_detail', pk=order.id)
 
 
@@ -654,6 +898,24 @@ class CustomersListView(LoginRequiredMixin, ListView):
     template_name = 'customers/customers.html'
     context_object_name = 'customers'
     login_url = 'login'
+
+
+class CustomerDetailView(LoginRequiredMixin, DetailView):
+    """A customer's profile + purchase history (their past bills)."""
+    model = Customer
+    template_name = 'customers/customer_detail.html'
+    context_object_name = 'customer'
+    login_url = 'login'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        orders = self.object.orders.all().order_by('-created_at')
+        paid = orders.filter(payment_status='completed')
+        context['orders'] = orders
+        context['order_count'] = orders.count()
+        context['paid_count'] = paid.count()
+        context['total_spent'] = paid.aggregate(Sum('total_amount'))['total_amount__sum'] or 0
+        return context
 
 
 class CreateCustomerView(LoginRequiredMixin, TemplateView):
@@ -846,9 +1108,12 @@ class CreateUserView(LoginRequiredMixin, TemplateView):
             password = request.POST.get('password')
             first_name = request.POST.get('first_name', '')
             last_name = request.POST.get('last_name', '')
-            is_staff = request.POST.get('is_staff') == 'on'
+            role = request.POST.get('role', 'staff')
+            if role not in dict(User.ROLE_CHOICES):
+                role = 'staff'
+            is_staff = request.POST.get('is_staff') == 'on' or role == 'admin'
             is_active = request.POST.get('is_active', 'on') == 'on'
-            
+
             # Validation
             if User.objects.filter(username=username).exists():
                 messages.error(request, 'Username already exists')
@@ -869,6 +1134,7 @@ class CreateUserView(LoginRequiredMixin, TemplateView):
                 password=password,
                 first_name=first_name,
                 last_name=last_name,
+                role=role,
                 is_staff=is_staff,
                 is_active=is_active
             )
@@ -905,7 +1171,10 @@ class EditUserView(LoginRequiredMixin, DetailView):
             email = request.POST.get('email')
             first_name = request.POST.get('first_name', '')
             last_name = request.POST.get('last_name', '')
-            is_staff = request.POST.get('is_staff') == 'on'
+            role = request.POST.get('role', user.role)
+            if role not in dict(User.ROLE_CHOICES):
+                role = user.role
+            is_staff = request.POST.get('is_staff') == 'on' or role == 'admin'
             is_active = request.POST.get('is_active', 'on') == 'on'
             password = request.POST.get('password', '').strip()
             
@@ -921,6 +1190,7 @@ class EditUserView(LoginRequiredMixin, DetailView):
             user.email = email
             user.first_name = first_name
             user.last_name = last_name
+            user.role = role
             user.is_staff = is_staff
             user.is_active = is_active
             
@@ -1036,17 +1306,16 @@ class CustomerOrderPageView(TemplateView):
         
         # Get table info from token if scanning QR code
         table_token = self.request.GET.get('token', '')
-        table_info = None
-        
+
         if table_token:
             # Clear cart when QR code is scanned - start fresh
             self.request.session['cart'] = {}
             self.request.session.modified = True
-            
+
             try:
                 qr_code = TableQRCode.objects.get(token=table_token)
                 table = qr_code.table
-                table_info = {
+                self.request.session['table_info'] = {
                     'id': str(table.id),
                     'number': table.table_number,
                     'floor': table.floor.name,
@@ -1054,12 +1323,15 @@ class CustomerOrderPageView(TemplateView):
                     'seating_capacity': table.seating_capacity,
                     'token': table_token,
                 }
-                # Store table info in session for checkout page
-                self.request.session['table_info'] = table_info
                 self.request.session.modified = True
             except TableQRCode.DoesNotExist:
                 pass
-        
+
+        # Always resolve the table from the session so it persists across
+        # add-to-cart redirects (which have no ?token=) — the customer scanned
+        # once and should never be asked to pick a table again.
+        table_info = self.request.session.get('table_info')
+
         context['cart'] = self.request.session.get('cart', {})
         context['table_info'] = table_info
         
@@ -1072,9 +1344,13 @@ class CustomerOrderPageView(TemplateView):
             except Product.DoesNotExist:
                 pass
         
-        context['total_amount'] = total_amount
+        gst = round(float(total_amount) * GST_RATE, 2)
+        context['total_amount'] = total_amount        # subtotal (pre-GST)
+        context['gst'] = gst
+        context['gst_percent'] = int(GST_RATE * 100)
+        context['gross_amount'] = float(total_amount) + gst
         context['cart_count'] = sum(context['cart'].values())
-        
+
         return context
 
     def post(self, request, *args, **kwargs):
@@ -1147,10 +1423,17 @@ class CustomerCheckoutView(TemplateView):
             except Product.DoesNotExist:
                 pass
         
+        # 18% GST (9% CGST + 9% SGST) shown on the bill.
+        gst = round(float(total_amount) * GST_RATE, 2)
         context['cart_items'] = cart_items
-        context['total_amount'] = total_amount
+        context['total_amount'] = total_amount        # subtotal (pre-GST)
+        context['gst'] = gst
+        context['cgst'] = round(gst / 2, 2)
+        context['sgst'] = round(gst / 2, 2)
+        context['gst_percent'] = int(GST_RATE * 100)
+        context['gross_amount'] = float(total_amount) + gst  # payable before loyalty
         context['cart_count'] = sum(cart.values())
-        
+
         # Add floors and tables for selection (only available tables)
         context['floors'] = Floor.objects.filter(is_active=True)
         context['tables'] = Table.objects.filter(is_active=True, status='available')
@@ -1186,7 +1469,16 @@ class CustomerCheckoutView(TemplateView):
 
     def post(self, request, *args, **kwargs):
         from apps.tables.models import Floor, Table
-        
+        from django.http import JsonResponse
+
+        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
+        def fail(msg, redirect_to='customer_checkout'):
+            if is_ajax:
+                return JsonResponse({'success': False, 'error': msg})
+            messages.error(request, msg)
+            return redirect(redirect_to)
+
         # Get form data
         first_name = request.POST.get('first_name', '').strip()
         last_name = request.POST.get('last_name', '').strip()
@@ -1195,38 +1487,33 @@ class CustomerCheckoutView(TemplateView):
         floor_id = request.POST.get('floor')
         table_id = request.POST.get('table')
         payment_method = request.POST.get('payment_method', 'razorpay')
-        
-        # Validation
-        if not first_name or not last_name:
-            messages.error(request, 'First and last name are required!')
-            return redirect('customer_checkout')
-        
-        if not email or not phone:
-            messages.error(request, 'Email and phone are required!')
-            return redirect('customer_checkout')
-        
+        use_points = request.POST.get('use_points') in ('1', 'true', 'on', 'yes')
+
+        # Validation — phone identifies the customer (loyalty key); name greets
+        # them. Everything else is optional so checkout stays quick.
+        if not phone:
+            return fail('Phone number is required!')
+        if not first_name:
+            return fail('Please enter your name!')
+
         # Check if table info exists in session (from QR code) or use form data
         table_info = request.session.get('table_info')
-        
+
         # If floor_id and table_id are explicitly provided in form, clear session table_info
         # This allows manual selection to override QR code selection
         if floor_id and table_id:
             table_info = None
-            # Clear the session table info so it doesn't interfere with manual selection
             if 'table_info' in request.session:
                 del request.session['table_info']
                 request.session.modified = True
-        
-        if not table_info:
-            if not floor_id or not table_id:
-                messages.error(request, 'Please select a floor and table!')
-                return redirect('customer_checkout')
-        
+
+        if not table_info and (not floor_id or not table_id):
+            return fail('Please select a floor and table!')
+
         cart = request.session.get('cart', {})
         if not cart:
-            messages.error(request, 'Your cart is empty!')
-            return redirect('customer_order')
-        
+            return fail('Your cart is empty!', 'customer_order')
+
         try:
             # Get floor and table - use from session table_info if available, else use form data
             if table_info:
@@ -1235,68 +1522,236 @@ class CustomerCheckoutView(TemplateView):
             else:
                 floor = Floor.objects.get(id=floor_id)
                 table = Table.objects.get(id=table_id)
-            
-            # Get or create customer
-            customer, created = Customer.objects.get_or_create(
-                email=email,
-                defaults={
-                    'first_name': first_name,
-                    'last_name': last_name,
-                    'phone': phone
-                }
-            )
-            
-            # Create order with floor and table
-            total_amount = 0
+
+            # Identify the customer by phone (loyalty key). First-timers are
+            # registered on the spot; returning customers are matched so their
+            # points carry over.
+            customer = Customer.objects.filter(phone=phone).first()
+            if customer is None:
+                customer = Customer.objects.create(
+                    phone=phone,
+                    first_name=first_name,
+                    last_name=last_name,
+                    email=email or None,
+                )
+            else:
+                # Refresh their details if they typed something new.
+                updated = False
+                if first_name and customer.first_name != first_name:
+                    customer.first_name, updated = first_name, True
+                if last_name and customer.last_name != last_name:
+                    customer.last_name, updated = last_name, True
+                if email and customer.email != email:
+                    customer.email, updated = email, True
+                if updated:
+                    customer.save()
+
+            # Compute the cart subtotal, then add 18% GST (9% CGST + 9% SGST).
+            subtotal = 0
             for product_id, quantity in cart.items():
                 product = Product.objects.get(id=product_id)
-                total_amount += product.price * quantity
-            
-            # Determine if this is a QR order (from table_info in session)
+                subtotal += product.price * quantity
+            gst = round(float(subtotal) * GST_RATE, 2)
+            gross = float(subtotal) + gst  # payable before any loyalty discount
+
+            # Loyalty redemption: 1 point = ₹1, capped at the payable amount and
+            # the customer's balance. Points are RESERVED (deducted) immediately
+            # so the same points can't be spent twice by hitting Back and
+            # re-submitting; they're restored if the payment is cancelled.
+            points_redeemed = 0
+            if use_points and customer.loyalty_points > 0:
+                points_redeemed = min(customer.loyalty_points, int(gross))
+            if points_redeemed:
+                customer.loyalty_points = max(0, customer.loyalty_points - points_redeemed)
+                customer.save(update_fields=['loyalty_points'])
+            discount_amount = points_redeemed * RUPEE_VALUE_PER_POINT
+            final_amount = gross - float(discount_amount)
+
             is_qr_order = table_info is not None
-            
+
             order = Order.objects.create(
                 customer=customer,
-                total_amount=total_amount,
+                subtotal=subtotal,
+                tax=gst,
+                discount=discount_amount,
+                total_amount=final_amount,
+                points_redeemed=points_redeemed,
+                payment_method=payment_method,
                 payment_status='pending',
                 status='pending',
                 floor=floor,
                 order_table=table,
-                is_qr_order=is_qr_order  # Mark as QR order if came from QR code
+                is_qr_order=is_qr_order,
             )
-            
-            # Update table status to occupied if table is assigned
+            if not order.order_number:
+                order.order_number = f"ORD-{str(order.id)[:8].upper()}"
+                order.save(update_fields=['order_number'])
+
+            # Occupy the table.
             if table:
                 table.status = 'occupied'
                 table.current_order = order
                 table.save()
-            
-            # Create order items
+
+            # Line items.
             for product_id, quantity in cart.items():
                 product = Product.objects.get(id=product_id)
                 OrderItem.objects.create(
-                    order=order,
-                    product=product,
-                    quantity=quantity,
-                    price=product.price
+                    order=order, product=product,
+                    quantity=quantity, price=product.price,
                 )
-            
-            # Clear cart
+
+            # Clear the cart AND the stored table so a Back-button re-submit has
+            # nothing to replay — this is the "expiry" for a placed order.
             request.session['cart'] = {}
+            request.session.pop('table_info', None)
             request.session.modified = True
-            
-            # Redirect to payment page with payment method
-            return redirect('process_payment', pk=order.id)
-        
-        except Floor.DoesNotExist:
-            messages.error(request, 'Selected floor not found!')
-            return redirect('customer_checkout')
-        except Table.DoesNotExist:
-            messages.error(request, 'Selected table not found!')
-            return redirect('customer_checkout')
+
+            if payment_method == 'razorpay':
+                # Open the real Razorpay checkout on this same page.
+                result = razorpay_service.create_order(
+                    amount=float(order.total_amount),
+                    customer_id=str(order.customer_id or order.id),
+                    notes={'order_id': str(order.id), 'order_number': order.order_number},
+                )
+                if result.get('success'):
+                    order.razorpay_order_id = result['order_id']
+                    order.payment_status = 'initiated'
+                    order.save(update_fields=['razorpay_order_id', 'payment_status'])
+                    return JsonResponse({
+                        'success': True,
+                        'gateway': 'razorpay',
+                        'key_id': razorpay_service.key_id,
+                        'razorpay_order_id': result['order_id'],
+                        'amount': int(round(float(order.total_amount) * 100)),  # paise
+                        'order_id': str(order.id),
+                        'order_number': order.order_number,
+                        'name': customer.name,
+                        'contact': customer.phone or '',
+                        'email': customer.email or '',
+                    })
+                # Razorpay unavailable -> hand the reserved points back and report.
+                release_loyalty_reservation(order)
+                return fail('Online payment is temporarily unavailable. Please try again.')
+
+            # Pay at counter (cash): place the order straight away.
+            order.payment_status = 'completed'
+            order.status = 'pending'
+            order.kitchen_status = 'pending'
+            order.save(update_fields=['payment_status', 'status', 'kitchen_status'])
+            apply_loyalty_on_payment(order)
+            deduct_stock_on_payment(order)
+            redirect_url = reverse('order_tracking', kwargs={'order_id': order.id})
+            if is_ajax:
+                return JsonResponse({'success': True, 'redirect': redirect_url})
+            return redirect(redirect_url)
+
+        except (Floor.DoesNotExist, Table.DoesNotExist):
+            return fail('Selected floor or table not found!')
         except Exception as e:
-            messages.error(request, f'Error creating order: {str(e)}')
-            return redirect('customer_checkout')
+            logger.error(f"Checkout error: {str(e)}", exc_info=True)
+            return fail(f'Error creating order: {str(e)}')
+
+
+class LoyaltyLookupView(View):
+    """AJAX endpoint: look up a customer's loyalty balance by phone number.
+
+    Called from the checkout page when a returning customer enters their phone,
+    so the UI can offer to redeem points. Public (no login) because customers
+    use it, and it only reveals a points balance for a phone the caller typed.
+    """
+
+    def post(self, request, *args, **kwargs):
+        from django.http import JsonResponse
+
+        phone = request.POST.get('phone', '').strip()
+        if not phone:
+            return JsonResponse({'found': False, 'points': 0})
+
+        customer = Customer.objects.filter(phone=phone).first()
+        if customer is None:
+            return JsonResponse({'found': False, 'points': 0})
+
+        return JsonResponse({
+            'found': True,
+            'points': customer.loyalty_points,
+            'rupee_value': customer.loyalty_points * RUPEE_VALUE_PER_POINT,
+            'first_name': customer.first_name or '',
+            'last_name': customer.last_name or '',
+            'email': customer.email or '',
+        })
+
+
+class CustomerPaymentConfirmView(View):
+    """AJAX endpoint hit by the Razorpay success handler on the checkout page.
+
+    Verifies the payment signature before marking the order paid, then awards
+    loyalty. Public (customers use it) but only ever confirms an order whose
+    Razorpay signature actually checks out.
+    """
+
+    def post(self, request, *args, **kwargs):
+        from django.http import JsonResponse
+
+        order_id = request.POST.get('order_id')
+        payment_id = request.POST.get('razorpay_payment_id')
+        rzp_order_id = request.POST.get('razorpay_order_id')
+        signature = request.POST.get('razorpay_signature')
+
+        order = Order.objects.filter(id=order_id).first()
+        if order is None:
+            return JsonResponse({'success': False, 'error': 'Order not found'}, status=404)
+
+        if not (payment_id and rzp_order_id and signature):
+            return JsonResponse({'success': False, 'error': 'Missing payment details'}, status=400)
+
+        try:
+            is_valid = razorpay_service.verify_payment(payment_id, rzp_order_id, signature)
+        except Exception as e:
+            logger.error(f"Payment verify error: {str(e)}", exc_info=True)
+            is_valid = False
+
+        if not is_valid:
+            order.payment_status = 'failed'
+            order.save(update_fields=['payment_status'])
+            return JsonResponse({'success': False, 'error': 'Payment verification failed'}, status=400)
+
+        order.razorpay_payment_id = payment_id
+        order.payment_status = 'completed'
+        order.status = 'pending'
+        order.kitchen_status = 'pending'
+        order.save(update_fields=['razorpay_payment_id', 'payment_status', 'status', 'kitchen_status'])
+        apply_loyalty_on_payment(order)
+        deduct_stock_on_payment(order)
+
+        if order.order_table:
+            order.order_table.status = 'occupied'
+            order.order_table.save(update_fields=['status'])
+
+        return JsonResponse({
+            'success': True,
+            'redirect': reverse('order_tracking', kwargs={'order_id': order.id}),
+        })
+
+
+class CustomerPaymentCancelView(View):
+    """AJAX endpoint hit when the customer dismisses the Razorpay modal.
+
+    Gives back any points reserved for the (unpaid) order so a cancelled
+    payment never costs the customer their loyalty balance.
+    """
+
+    def post(self, request, *args, **kwargs):
+        from django.http import JsonResponse
+
+        order = Order.objects.filter(id=request.POST.get('order_id')).first()
+        if order is None:
+            return JsonResponse({'success': False}, status=404)
+        if order.payment_status != 'completed':
+            release_loyalty_reservation(order)
+            order.payment_status = 'failed'
+            order.save(update_fields=['payment_status'])
+        return JsonResponse({'success': True})
 
 
 class CustomerWaitScreenView(TemplateView):
@@ -1317,8 +1772,9 @@ class CustomerWaitScreenView(TemplateView):
             now = timezone.now()
             elapsed_minutes = int((now - created_at).total_seconds() / 60)
             
-            # Estimate: 5 minutes per item
-            estimated_minutes = order.orderitem_set.aggregate(Sum('quantity'))['quantity__sum'] * 5
+            # Estimate: 5 minutes per item (guard against an order with no items)
+            total_qty = order.orderitem_set.aggregate(Sum('quantity'))['quantity__sum'] or 0
+            estimated_minutes = total_qty * 5
             remaining_minutes = max(0, estimated_minutes - elapsed_minutes)
             
             context['elapsed_minutes'] = elapsed_minutes
@@ -1630,11 +2086,18 @@ class OrderManagementAPIView(LoginRequiredMixin, View):
 
 class UpdateKitchenStatusAPIView(View):
     """API endpoint to update kitchen status (called from kitchen display)"""
-    
+
     def post(self, request, *args, **kwargs):
         from django.http import JsonResponse
         import json
-        
+
+        # SECURITY: this endpoint mutates order state and must not be public.
+        if not request.user.is_authenticated:
+            return JsonResponse(
+                {'success': False, 'error': 'Authentication required'},
+                status=403,
+            )
+
         try:
             data = json.loads(request.body)
             order_id = data.get('order_id')
@@ -1718,6 +2181,222 @@ class FloorDetailView(LoginRequiredMixin, DetailView):
         context['available_tables'] = floor.tables.filter(status='available').count()
         
         return context
+
+
+def _detect_lan_ip():
+    """Best-effort detection of this machine's primary LAN IP (the address other
+    devices on the same network use to reach it)."""
+    import socket
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        # No packets are actually sent; this just selects the outbound interface.
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        try:
+            return socket.gethostbyname(socket.gethostname())
+        except Exception:
+            return None
+
+
+def _qr_base_url(request):
+    """Auto-detect the hosted URL to bake into table QR codes.
+
+    Order: an explicit ``QR_BASE_URL`` setting (a public domain in production)
+    always wins; otherwise we use the URL the app is hosted on. If that host is
+    localhost/127.0.0.1 (only reachable on this machine), we upgrade it to the
+    machine's LAN IP so a customer's phone on the same Wi-Fi can reach it — no
+    manual entry needed.
+    """
+    from django.conf import settings
+    override = (getattr(settings, 'QR_BASE_URL', '') or '').strip()
+    if override:
+        if not override.startswith(('http://', 'https://')):
+            override = 'http://' + override
+        return override.rstrip('/')
+
+    host = request.get_host()  # e.g. '192.168.1.5:8000' or 'localhost:8000'
+    hostname = host.split(':')[0]
+    port = host.split(':')[1] if ':' in host else ''
+    if hostname in ('localhost', '127.0.0.1', '0.0.0.0', 'testserver'):
+        lan = _detect_lan_ip()
+        if lan:
+            host = lan + (':' + port if port else '')
+    return f"{request.scheme}://{host}"
+
+
+def _build_table_qr(table, base_url):
+    """Create/refresh the TableQRCode for a table using its current token."""
+    import qrcode
+    import base64
+    from io import BytesIO
+    from apps.tables.models import TableQRCode
+
+    token = table.unique_token
+    qr_url = f"{base_url}/table/{token}/order/"
+    qr = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_L,
+        box_size=10,
+        border=2,
+    )
+    qr.add_data(qr_url)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="black", back_color="white")
+    buffer = BytesIO()
+    img.save(buffer, format='PNG')
+    buffer.seek(0)
+    qr_data = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+    TableQRCode.objects.update_or_create(
+        table=table,
+        defaults={'qr_data': qr_data, 'qr_url': qr_url, 'token': token},
+    )
+    return qr_url
+
+
+class GenerateQRCodesView(LoginRequiredMixin, View):
+    """Generate (or refresh) QR codes for every active table, from the website."""
+    login_url = 'login'
+
+    def post(self, request, *args, **kwargs):
+        from apps.tables.models import Table
+
+        base = _qr_base_url(request)
+        tables = Table.objects.filter(is_active=True)
+        count = 0
+        for table in tables:
+            try:
+                _build_table_qr(table, base)
+                count += 1
+            except Exception as e:
+                logger.error(f"QR generation failed for table {table.id}: {e}")
+
+        if count:
+            messages.success(request, f'Generated QR codes for {count} table(s) using {base}')
+        else:
+            messages.error(request, 'No active tables to generate QR codes for. Add tables first.')
+        return redirect('qr_codes_list')
+
+
+class RotateTableTokenView(LoginRequiredMixin, View):
+    """Rotate a single table's token (invalidates its old printed QR) and
+    regenerate its QR code. Admin's choice, instant."""
+    login_url = 'login'
+
+    def post(self, request, pk, *args, **kwargs):
+        import secrets
+        from apps.tables.models import Table
+        try:
+            table = Table.objects.get(pk=pk)
+        except Table.DoesNotExist:
+            messages.error(request, 'Table not found')
+            return redirect('qr_codes_list')
+        table.unique_token = secrets.token_urlsafe()
+        table.save(update_fields=['unique_token', 'updated_at'])
+        _build_table_qr(table, _qr_base_url(request))
+        messages.success(request, f'Rotated token for Table #{table.table_number}. Old QR is now invalid.')
+        return redirect('qr_codes_list')
+
+
+class CreateFloorView(LoginRequiredMixin, View):
+    """Create a floor from the website (no admin needed)."""
+    login_url = 'login'
+
+    def post(self, request, *args, **kwargs):
+        name = request.POST.get('name', '').strip()
+        description = request.POST.get('description', '').strip()
+        if not name:
+            messages.error(request, 'Floor name is required')
+            return redirect('floors')
+        if Floor.objects.filter(name=name).exists():
+            messages.error(request, 'A floor with that name already exists')
+            return redirect('floors')
+        Floor.objects.create(name=name, description=description)
+        messages.success(request, f'Floor "{name}" created')
+        return redirect('floors')
+
+
+class DeleteFloorView(LoginRequiredMixin, View):
+    """Delete a floor (and its tables) from the website."""
+    login_url = 'login'
+
+    def post(self, request, pk, *args, **kwargs):
+        try:
+            floor = Floor.objects.get(pk=pk)
+            name = floor.name
+            floor.delete()
+            messages.success(request, f'Floor "{name}" deleted')
+        except Floor.DoesNotExist:
+            messages.error(request, 'Floor not found')
+        return redirect('floors')
+
+
+class CreateTableView(LoginRequiredMixin, View):
+    """Add a table to a floor from the website."""
+    login_url = 'login'
+
+    def post(self, request, pk, *args, **kwargs):
+        try:
+            floor = Floor.objects.get(pk=pk)
+        except Floor.DoesNotExist:
+            messages.error(request, 'Floor not found')
+            return redirect('floors')
+        try:
+            table_number = int(request.POST.get('table_number', ''))
+            seating = int(request.POST.get('seating_capacity', 4))
+        except (TypeError, ValueError):
+            messages.error(request, 'A valid table number and seating capacity are required')
+            return redirect('floor_detail', pk=pk)
+        if Table.objects.filter(floor=floor, table_number=table_number).exists():
+            messages.error(request, f'Table #{table_number} already exists on this floor')
+            return redirect('floor_detail', pk=pk)
+        Table.objects.create(floor=floor, table_number=table_number, seating_capacity=seating)
+        messages.success(request, f'Table #{table_number} added to {floor.name}')
+        return redirect('floor_detail', pk=pk)
+
+
+class UpdateTableView(LoginRequiredMixin, View):
+    """Update a table's status / seating from the website."""
+    login_url = 'login'
+
+    def post(self, request, pk, *args, **kwargs):
+        try:
+            table = Table.objects.get(pk=pk)
+        except Table.DoesNotExist:
+            messages.error(request, 'Table not found')
+            return redirect('floors')
+        floor_pk = table.floor.pk
+        status = request.POST.get('status')
+        seating = request.POST.get('seating_capacity')
+        if status in dict(Table.TABLE_STATUS_CHOICES):
+            table.status = status
+        if seating:
+            try:
+                table.seating_capacity = int(seating)
+            except ValueError:
+                pass
+        table.save()
+        messages.success(request, f'Table #{table.table_number} updated')
+        return redirect('floor_detail', pk=floor_pk)
+
+
+class DeleteTableView(LoginRequiredMixin, View):
+    """Delete a table from the website."""
+    login_url = 'login'
+
+    def post(self, request, pk, *args, **kwargs):
+        try:
+            table = Table.objects.get(pk=pk)
+            floor_pk = table.floor.pk
+            number = table.table_number
+            table.delete()
+            messages.success(request, f'Table #{number} deleted')
+            return redirect('floor_detail', pk=floor_pk)
+        except Table.DoesNotExist:
+            messages.error(request, 'Table not found')
+            return redirect('floors')
 
 
 class CreateTableOrderView(LoginRequiredMixin, TemplateView):
@@ -1814,6 +2493,7 @@ class QRCodesListView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         context['floors'] = Floor.objects.filter(is_active=True).prefetch_related('tables')
         context['tables'] = Table.objects.filter(is_active=True).select_related('floor', 'qr_code').order_by('floor', 'table_number')
+        context['qr_base_url'] = _qr_base_url(self.request)
         return context
 
 
@@ -1835,120 +2515,69 @@ class PaymentSuccessView(TemplateView):
         
         try:
             order = Order.objects.get(id=order_id)
-            
-            # Verify the payment with Cashfree
-            if payment_id and signature and order.razorpay_order_id:
-                try:
-                    from apps.orders.cashfree_service import CashfreePaymentService
-                    cashfree_service = CashfreePaymentService()
-                    
-                    # Verify payment signature
-                    is_valid = cashfree_service.verify_payment(
-                        order.razorpay_order_id,
-                        signature
-                    )
-                    
-                    if is_valid:
-                        # Update order as paid
-                        order.razorpay_payment_id = payment_id
-                        order.payment_status = 'completed'
-                        order.status = 'pending'  # Kitchen display needs to see it
-                        order.save()
-                        
-                        # Update table status to occupied
-                        if order.table:
-                            order.table.status = 'occupied'
-                            order.table.save()
-                        
-                        context = self.get_context_data(**kwargs)
-                        context['order'] = order
-                        context['payment_status'] = 'success'
-                        return self.render_to_response(context)
-                    else:
-                        # Invalid signature
-                        order.payment_status = 'failed'
-                        order.save()
-                        context = self.get_context_data(**kwargs)
-                        context['order'] = order
-                        context['payment_status'] = 'failed'
-                        context['error'] = 'Payment verification failed'
-                        return self.render_to_response(context)
-                except Exception as e:
-                    logger.error(f"Payment verification error: {str(e)}")
-                    order.payment_status = 'failed'
+
+            # SECURITY: an order may only be marked paid after the Razorpay
+            # signature is cryptographically verified. Previously the "no
+            # payment details" branch marked *any* order completed, so anyone
+            # could confirm an unpaid order by opening this URL. We now require
+            # a valid payment_id + signature and never trust the redirect alone.
+            if not (payment_id and signature and order.razorpay_order_id):
+                logger.warning(
+                    f"payment-success hit for order {order_id} without "
+                    f"verifiable payment details; not marking as paid"
+                )
+                context = self.get_context_data(**kwargs)
+                context['order'] = order
+                context['payment_status'] = 'pending'
+                context['error'] = (
+                    'Payment is still being confirmed. This page does not '
+                    'confirm payment on its own.'
+                )
+                return self.render_to_response(context)
+
+            try:
+                is_valid = razorpay_service.verify_payment(
+                    payment_id,
+                    order.razorpay_order_id,
+                    signature,
+                )
+
+                if is_valid:
+                    order.razorpay_payment_id = payment_id
+                    order.payment_status = 'completed'
+                    order.status = 'pending'  # Kitchen display needs to see it
+                    order.kitchen_status = 'pending'
                     order.save()
+                    apply_loyalty_on_payment(order)
+                    deduct_stock_on_payment(order)
+
+                    # Update table status to occupied
+                    if order.order_table:
+                        order.order_table.status = 'occupied'
+                        order.order_table.save()
+
                     context = self.get_context_data(**kwargs)
                     context['order'] = order
-                    context['payment_status'] = 'failed'
-                    context['error'] = str(e)
+                    context['payment_status'] = 'success'
                     return self.render_to_response(context)
-            else:
-                # No payment details to verify, still mark as completed
-                order.payment_status = 'completed'
-                order.status = 'pending'
+
+                # Invalid signature — do not mark as paid.
+                order.payment_status = 'failed'
                 order.save()
                 context = self.get_context_data(**kwargs)
                 context['order'] = order
-                context['payment_status'] = 'success'
+                context['payment_status'] = 'failed'
+                context['error'] = 'Payment verification failed'
                 return self.render_to_response(context)
-                
+            except Exception as e:
+                logger.error(f"Payment verification error: {str(e)}", exc_info=True)
+                context = self.get_context_data(**kwargs)
+                context['order'] = order
+                context['payment_status'] = 'failed'
+                context['error'] = 'Payment verification could not be completed.'
+                return self.render_to_response(context)
+
         except Order.DoesNotExist:
             messages.error(request, 'Order not found')
             return redirect('dashboard')
 
-
-class RazorpayWebhookView(View):
-    """Handle Razorpay webhook for payment confirmation"""
-    
-    def post(self, request, *args, **kwargs):
-        import json
-        from django.http import JsonResponse
-        
-        try:
-            data = json.loads(request.body)
-            event = data.get('event')
-            
-            if event == 'payment.authorized':
-                payload = data.get('payload', {}).get('payment', {})
-                payment_id = payload.get('id')
-                order_id = payload.get('notes', {}).get('order_id')
-                razorpay_order_id = payload.get('order_id')
-                
-                if order_id and payment_id:
-                    try:
-                        order = Order.objects.get(id=order_id)
-                        order.razorpay_payment_id = payment_id
-                        order.razorpay_order_id = razorpay_order_id
-                        order.payment_status = 'completed'
-                        order.status = 'pending'
-                        order.save()
-                        
-                        # Update table status
-                        if order.table:
-                            order.table.status = 'occupied'
-                            order.table.save()
-                        
-                        logger.info(f"Payment authorized for order {order_id}")
-                        return JsonResponse({'status': 'ok'})
-                    except Order.DoesNotExist:
-                        logger.error(f"Order not found: {order_id}")
-                        return JsonResponse({'status': 'order_not_found'}, status=404)
-            
-            elif event == 'payment.failed':
-                payload = data.get('payload', {}).get('payment', {})
-                order_id = payload.get('notes', {}).get('order_id')
-                
-                if order_id:
-                    try:
-                        order = Order.objects.get(id=order_id)
-                        order.payment_status = 'failed'
-                        order.save()
-                        logger.warning(f"Payment failed for order {order_id}")
-                        return JsonResponse({'status': 'ok'})
-                    except Order.DoesNotExist:
-                        return JsonResponse({'status': 'order_not_found'}, status=404)
-            
-            return JsonResponse({'status': 'ok'})
-        except Exception as e:
-            logger.error(f"Webhook error: {str(e)}")
-            return JsonResponse({'error': str(e)}, status=400)

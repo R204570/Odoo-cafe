@@ -13,13 +13,14 @@ urlpatterns = [
     # Orders
     path('orders/', views.OrdersListView.as_view(), name='orders'),
     path('orders/<uuid:pk>/', views.OrderDetailView.as_view(), name='order_detail'),
+    path('orders/<uuid:pk>/invoice/', views.InvoiceView.as_view(), name='order_invoice'),
+    path('transactions/', views.TransactionsView.as_view(), name='transactions'),
     path('orders/create/', views.CreateOrderView.as_view(), name='create_order'),
     path('orders/<uuid:pk>/payment/', views.PaymentProcessView.as_view(), name='process_payment'),
     path('orders/<uuid:pk>/refund/', views.RefundOrderView.as_view(), name='refund_order'),
     
     # Payment Processing
     path('payment-success/', views.PaymentSuccessView.as_view(), name='payment_success'),
-    path('webhook/razorpay/', views.RazorpayWebhookView.as_view(), name='razorpay_webhook'),
     
     # Products
     path('products/', views.ProductsListView.as_view(), name='products'),
@@ -29,6 +30,7 @@ urlpatterns = [
     
     # Customers
     path('customers/', views.CustomersListView.as_view(), name='customers'),
+    path('customers/<uuid:pk>/', views.CustomerDetailView.as_view(), name='customer_detail'),
     path('customers/create/', views.CreateCustomerView.as_view(), name='create_customer'),
     path('customers/create-ajax/', views.CreateCustomerAjaxView.as_view(), name='create_customer_ajax'),
     path('customers/<uuid:pk>/edit/', views.EditCustomerView.as_view(), name='edit_customer'),
@@ -47,6 +49,9 @@ urlpatterns = [
     path('customer/order/', views.CustomerOrderPageView.as_view(), name='customer_order'),
     path('table/<str:token>/order/', views.QRCodeRedirectView.as_view(), name='qr_order_redirect'),
     path('customer/checkout/', views.CustomerCheckoutView.as_view(), name='customer_checkout'),
+    path('customer/loyalty-lookup/', views.LoyaltyLookupView.as_view(), name='loyalty_lookup'),
+    path('customer/payment/confirm/', views.CustomerPaymentConfirmView.as_view(), name='customer_payment_confirm'),
+    path('customer/payment/cancel/', views.CustomerPaymentCancelView.as_view(), name='customer_payment_cancel'),
     path('customer/wait/<uuid:order_id>/', views.CustomerWaitScreenView.as_view(), name='customer_wait_screen'),
     path('customer/order-tracking/<uuid:order_id>/', views.OrderTrackingView.as_view(), name='order_tracking'),
     
@@ -59,11 +64,18 @@ urlpatterns = [
     
     # Floor Management
     path('floors/', views.FloorsListView.as_view(), name='floors'),
+    path('floors/create/', views.CreateFloorView.as_view(), name='create_floor'),
     path('floors/<uuid:pk>/', views.FloorDetailView.as_view(), name='floor_detail'),
+    path('floors/<uuid:pk>/delete/', views.DeleteFloorView.as_view(), name='delete_floor'),
+    path('floors/<uuid:pk>/tables/create/', views.CreateTableView.as_view(), name='create_table'),
+    path('tables/<uuid:pk>/update/', views.UpdateTableView.as_view(), name='update_table'),
+    path('tables/<uuid:pk>/delete/', views.DeleteTableView.as_view(), name='delete_table'),
     
     # Table Order Creation (From Customer QR Code Scan)
     path('table/order/create/', views.CreateTableOrderView.as_view(), name='create_table_order'),
     
     # QR Codes Management
     path('qr-codes/', views.QRCodesListView.as_view(), name='qr_codes_list'),
+    path('qr-codes/generate/', views.GenerateQRCodesView.as_view(), name='generate_qr_codes'),
+    path('qr-codes/<uuid:pk>/rotate/', views.RotateTableTokenView.as_view(), name='rotate_table_token'),
 ]

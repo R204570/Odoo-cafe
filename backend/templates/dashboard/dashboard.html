@@ -3,158 +3,124 @@
 {% block title %}Dashboard - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gray-50">
-    <header class="bg-white shadow">
-        <div class="max-w-7xl mx-auto py-6 px-4">
-            <h1 class="text-3xl font-bold text-gray-900">CAFE POS Dashboard</h1>
+<div style="max-width:1200px;">
+    <!-- Greeting -->
+    <div style="margin-bottom:24px;" data-reveal>
+        <h1 style="font-size:clamp(24px,4vw,30px);font-weight:600;margin:0 0 4px;">Good day, {{ user.get_full_name|default:user.username }}</h1>
+        <p style="font-size:14px;color:var(--muted);margin:0;">{% now "l, F j · g:i A" %}</p>
+    </div>
+
+    <!-- Stat cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:22px;">
+        <div class="card card-hover" style="padding:20px;" data-reveal>
+            <div style="width:36px;height:36px;border-radius:10px;background:oklch(93% 0.035 35);margin-bottom:12px;display:flex;align-items:center;justify-content:center;color:var(--primary);"><i class="fas fa-indian-rupee-sign"></i></div>
+            <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">Today's Sales</div>
+            <div class="font-serif" style="font-size:28px;font-weight:700;color:var(--primary);margin-top:4px;">₹<span class="count-up" data-target="{{ today_sales|floatformat:'2u' }}" data-decimals="2">{{ today_sales|floatformat:2 }}</span></div>
         </div>
-    </header>
-    
-    <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 gap-6 md:grid-cols-4">
-            <!-- Today Sales Card -->
-            <div class="bg-white shadow rounded-lg p-6">
-                <h3 class="text-lg font-medium text-gray-900">Today Sales</h3>
-                <p class="mt-2 text-3xl font-bold text-blue-600">₹{{ today_sales|floatformat:2 }}</p>
-            </div>
-
-            <!-- Total Orders Card -->
-            <div class="bg-white shadow rounded-lg p-6">
-                <h3 class="text-lg font-medium text-gray-900">Total Orders</h3>
-                <p class="mt-2 text-3xl font-bold text-green-600">{{ total_orders }}</p>
-            </div>
-
-            <!-- Total Products Card -->
-            <div class="bg-white shadow rounded-lg p-6">
-                <h3 class="text-lg font-medium text-gray-900">Products</h3>
-                <p class="mt-2 text-3xl font-bold text-purple-600">{{ total_products }}</p>
-            </div>
-
-            <!-- Total Customers Card -->
-            <div class="bg-white shadow rounded-lg p-6">
-                <h3 class="text-lg font-medium text-gray-900">Customers</h3>
-                <p class="mt-2 text-3xl font-bold text-orange-600">{{ total_customers }}</p>
-            </div>
+        <div class="card card-hover" style="padding:20px;" data-reveal>
+            <div style="width:36px;height:36px;border-radius:10px;background:oklch(93% 0.03 145);margin-bottom:12px;display:flex;align-items:center;justify-content:center;color:var(--green);"><i class="fas fa-receipt"></i></div>
+            <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">Total Orders</div>
+            <div class="font-serif count-up" data-target="{{ total_orders }}" style="font-size:28px;font-weight:700;color:var(--green);margin-top:4px;">{{ total_orders }}</div>
         </div>
-
-        <!-- Quick Actions -->
-        <div class="mt-6 bg-white shadow rounded-lg p-6">
-            <h3 class="text-lg font-medium text-gray-900 mb-4">Quick Actions</h3>
-            <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
-                <a href="{% url 'orders' %}" class="py-2 px-4 bg-blue-600 text-white rounded hover:bg-blue-700 text-center font-medium">
-                    New Sale
-                </a>
-                {% if user.is_staff %}
-                <a href="{% url 'products' %}" class="py-2 px-4 bg-green-600 text-white rounded hover:bg-green-700 text-center font-medium">
-                    Add Product
-                </a>
-                {% endif %}
-                <a href="{% url 'customers' %}" class="py-2 px-4 bg-purple-600 text-white rounded hover:bg-purple-700 text-center font-medium">
-                    Customers
-                </a>
-                {% if user.is_staff %}
-                <a href="{% url 'analytics' %}" class="py-2 px-4 bg-orange-600 text-white rounded hover:bg-orange-700 text-center font-medium">
-                    Reports
-                </a>
-                {% endif %}
-            </div>
+        <div class="card card-hover" style="padding:20px;" data-reveal>
+            <div style="width:36px;height:36px;border-radius:10px;background:oklch(94% 0.045 75);margin-bottom:12px;display:flex;align-items:center;justify-content:center;color:var(--amber);"><i class="fas fa-mug-hot"></i></div>
+            <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">Products</div>
+            <div class="font-serif count-up" data-target="{{ total_products }}" style="font-size:28px;font-weight:700;color:var(--amber);margin-top:4px;">{{ total_products }}</div>
         </div>
+        <div class="card card-hover" style="padding:20px;" data-reveal>
+            <div style="width:36px;height:36px;border-radius:10px;background:oklch(93% 0.035 230);margin-bottom:12px;display:flex;align-items:center;justify-content:center;color:var(--blue);"><i class="fas fa-users"></i></div>
+            <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">Customers</div>
+            <div class="font-serif count-up" data-target="{{ total_customers }}" style="font-size:28px;font-weight:700;color:var(--blue);margin-top:4px;">{{ total_customers }}</div>
+        </div>
+    </div>
 
-        <!-- Floor & Table Status -->
-        <div class="mt-6 bg-white shadow rounded-lg p-6">
-            <h3 class="text-lg font-medium text-gray-900 mb-4">🏢 Floors & Tables Status</h3>
-            <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
-                {% for floor in floors %}
-                    <div class="border-2 border-indigo-200 rounded-lg p-4 bg-indigo-50">
-                        <h4 class="font-bold text-indigo-900 text-lg mb-3">{{ floor.name }}</h4>
-                        <div class="space-y-2">
-                            <div class="grid grid-cols-2 gap-2">
-                                {% for table in floor.tables.all %}
-                                    <div class="bg-white rounded-lg p-3 text-center border-2 {% if table.status == 'occupied' %}border-red-400{% elif table.status == 'reserved' %}border-yellow-400{% else %}border-green-400{% endif %}">
-                                        <p class="font-bold text-sm">Table #{{ table.table_number }}</p>
-                                        <p class="text-xs font-semibold {% if table.status == 'occupied' %}text-red-600{% elif table.status == 'reserved' %}text-yellow-600{% else %}text-green-600{% endif %} mt-1">
-                                            {% if table.status == 'occupied' %}🔴 Occupied
-                                            {% elif table.status == 'reserved' %}🟡 Reserved
-                                            {% else %}🟢 Available
-                                            {% endif %}
-                                        </p>
-                                        <p class="text-xs text-gray-600 mt-1">Seats: {{ table.seating_capacity }}</p>
-                                    </div>
-                                {% endfor %}
+    <!-- Floors & Tables -->
+    <div class="card" style="padding:22px;margin-bottom:20px;" data-reveal>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <h3 style="font-size:17px;font-weight:600;margin:0;">Floors &amp; Tables</h3>
+            <a href="{% url 'floors' %}" style="font-size:13px;font-weight:600;">Manage →</a>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">
+            {% for floor in floors %}
+                <div style="background:oklch(94% 0.02 70);border:1px solid var(--border);border-radius:14px;padding:16px;">
+                    <div class="font-serif" style="font-weight:600;font-size:15px;margin-bottom:12px;">{{ floor.name }}</div>
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+                        {% for table in floor.tables.all %}
+                            {% if table.status == 'occupied' %}
+                                <div style="background:oklch(93% 0.045 25);color:oklch(45% 0.15 25);border:1px solid oklch(80% 0.08 25);border-radius:10px;padding:8px;text-align:center;">
+                            {% elif table.status == 'reserved' %}
+                                <div style="background:oklch(94% 0.045 75);color:oklch(45% 0.11 75);border:1px solid oklch(82% 0.08 75);border-radius:10px;padding:8px;text-align:center;">
+                            {% else %}
+                                <div style="background:oklch(93% 0.03 145);color:oklch(40% 0.09 145);border:1px solid oklch(80% 0.05 145);border-radius:10px;padding:8px;text-align:center;">
+                            {% endif %}
+                                <div style="font-weight:700;font-size:13px;">{{ table.table_number }}</div>
+                                <div style="font-size:10px;font-weight:600;margin-top:2px;text-transform:capitalize;">{{ table.status }}</div>
                             </div>
-                        </div>
+                        {% empty %}
+                            <div style="font-size:12px;color:var(--faint);grid-column:1/-1;">No tables</div>
+                        {% endfor %}
                     </div>
-                {% endfor %}
-            </div>
-        </div>
-
-        <!-- Navigation Links -->
-        <div class="mt-6 bg-white shadow rounded-lg p-6">
-            <h3 class="text-lg font-medium text-gray-900 mb-4">Navigate To</h3>
-            <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <a href="{% url 'orders' %}" class="p-4 border border-blue-300 rounded hover:bg-blue-50">
-                    <h4 class="font-semibold text-blue-900">Orders & Payments</h4>
-                    <p class="text-sm text-blue-700">Manage orders and process payments with Razorpay</p>
-                </a>
-                <a href="{% url 'products' %}" class="p-4 border border-green-300 rounded hover:bg-green-50">
-                    <h4 class="font-semibold text-green-900">Products</h4>
-                    <p class="text-sm text-green-700">Manage your cafe menu and inventory</p>
-                </a>
-            </div>
-        </div>
-
-        <!-- Recent Orders -->
-        <div class="mt-6 bg-white shadow rounded-lg p-6">
-            <h3 class="text-lg font-medium text-gray-900 mb-4">Recent Orders</h3>
-            {% if recent_orders %}
-                <div class="space-y-4">
-                    {% for order in recent_orders %}
-                        <div class="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50">
-                            <div class="flex items-center gap-4 flex-grow">
-                                <!-- Product Preview Images -->
-                                <div class="flex gap-2">
-                                    {% for item in order.items.all|slice:":3" %}
-                                        <div class="w-12 h-12 rounded-lg bg-gray-200 overflow-hidden flex-shrink-0">
-                                            {% if item.product.image %}
-                                                <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="w-full h-full object-cover">
-                                            {% else %}
-                                                <div class="w-full h-full flex items-center justify-center bg-gray-300 text-sm text-gray-600">
-                                                    📦
-                                                </div>
-                                            {% endif %}
-                                        </div>
-                                    {% endfor %}
-                                </div>
-                                
-                                <!-- Order Info -->
-                                <div>
-                                    <p class="font-semibold text-gray-900">Order #{{ order.id|truncatechars:12 }}</p>
-                                    <p class="text-sm text-gray-600">{{ order.items.count }} item{{ order.items.count|pluralize }}</p>
-                                </div>
-                            </div>
-                            
-                            <div class="flex items-center gap-6">
-                                <div class="text-right">
-                                    <p class="font-bold text-gray-900">₹{{ order.total_amount|floatformat:2 }}</p>
-                                    <span class="px-2 py-1 rounded text-xs font-medium
-                                        {% if order.status == 'completed' %}bg-green-100 text-green-800
-                                        {% elif order.status == 'pending' %}bg-yellow-100 text-yellow-800
-                                        {% elif order.status == 'cancelled' %}bg-red-100 text-red-800
-                                        {% else %}bg-gray-100 text-gray-800
-                                        {% endif %}
-                                    ">
-                                        {{ order.get_status_display }}
-                                    </span>
-                                </div>
-                                <a href="{% url 'order_detail' order.id %}" class="text-blue-600 hover:text-blue-800 font-medium">View</a>
-                            </div>
-                        </div>
-                    {% endfor %}
                 </div>
-            {% else %}
-                <p class="text-gray-500">No orders yet</p>
-            {% endif %}
+            {% empty %}
+                <p style="color:var(--muted);font-size:14px;">No floors configured yet.</p>
+            {% endfor %}
         </div>
-    </main>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="card" style="padding:22px;" data-reveal>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="font-size:17px;font-weight:600;margin:0;">Recent Orders</h3>
+            <a href="{% url 'orders' %}" style="font-size:13px;font-weight:600;">View all →</a>
+        </div>
+        {% for order in recent_orders %}
+            <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);">
+                <div style="display:flex;align-items:center;gap:12px;flex:1 1 200px;">
+                    <div style="width:38px;height:38px;border-radius:8px;overflow:hidden;flex-shrink:0;background:repeating-linear-gradient(135deg,oklch(93% 0.035 35) 0px,oklch(93% 0.035 35) 6px,oklch(96% 0.02 35) 6px,oklch(96% 0.02 35) 12px);">
+                        {% with first_item=order.items.first %}
+                            {% if first_item.product.image %}<img src="{{ first_item.product.image.url }}" alt="" style="width:100%;height:100%;object-fit:cover;">{% endif %}
+                        {% endwith %}
+                    </div>
+                    <div>
+                        <div style="font-weight:600;font-size:14px;">Order #{{ order.id|truncatechars:10 }}</div>
+                        <div style="font-size:13px;color:var(--muted);">{{ order.items.count }} item{{ order.items.count|pluralize }}</div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:16px;">
+                    <span class="pill {% if order.status == 'completed' %}pill-green{% elif order.status == 'pending' %}pill-amber{% elif order.status == 'cancelled' %}pill-red{% else %}pill-grey{% endif %}">{{ order.get_status_display }}</span>
+                    <span style="font-weight:700;font-size:14px;">₹{{ order.total_amount|floatformat:2 }}</span>
+                    <a href="{% url 'order_detail' order.id %}" style="font-size:13px;font-weight:600;">View</a>
+                </div>
+            </div>
+        {% empty %}
+            <p style="color:var(--muted);font-size:14px;padding:8px 0;">No orders yet.</p>
+        {% endfor %}
+    </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var els = document.querySelectorAll('.count-up');
+        if (prefersReduced || !('IntersectionObserver' in window)) return;
+        function animate(el) {
+            var target = parseFloat(el.getAttribute('data-target')) || 0;
+            var decimals = parseInt(el.getAttribute('data-decimals') || '0', 10);
+            var start = performance.now(), duration = 900;
+            function tick(now) {
+                var p = Math.min((now - start) / duration, 1);
+                var eased = 1 - Math.pow(1 - p, 3);
+                el.textContent = (target * eased).toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+                if (p < 1) requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        }
+        var obs = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) { if (e.isIntersecting) { animate(e.target); obs.unobserve(e.target); } });
+        }, { threshold: 0.4 });
+        els.forEach(function (el) { obs.observe(el); });
+    })();
+</script>
 {% endblock %}

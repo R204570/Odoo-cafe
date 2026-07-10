@@ -1,258 +1,126 @@
 {% extends "base/base.html" %}
 
-{% block title %}Payment - Cafe POS{% endblock %}
+{% block title %}Payment - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-pink-50 py-12 px-4">
-    <div class="max-w-6xl mx-auto">
-        
-        <!-- Header -->
-        <div class="text-center mb-12">
-            <h1 class="text-5xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">💳 Payment</h1>
-            <p class="text-lg text-gray-600">Complete your order payment</p>
-        </div>
+<div style="max-width:1100px;margin:0 auto;">
+    <!-- Header -->
+    <div style="margin-bottom:20px;">
+        <a href="{% url 'order_detail' order.id %}" style="font-size:13px;font-weight:600;">← Back to Order</a>
+        <h1 style="font-size:clamp(24px,4vw,30px);font-weight:600;margin:8px 0 2px;">Payment</h1>
+        <p style="color:var(--muted);margin:0;font-size:14px;">Complete payment for this order.</p>
+    </div>
 
-        <!-- Table Info Box (From QR Code) -->
-        {% if request.session.table_info or order.order_table %}
-        <div class="mb-12 card-modern p-6 border-l-4 border-emerald-500">
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-lg font-bold text-gray-900 flex items-center space-x-2">
-                    <span class="text-2xl">📍</span>
-                    <span>Table Information</span>
-                </h3>
-                <span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm font-semibold">Order Info</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-lg p-4 border border-emerald-200">
-                    <p class="text-xs text-emerald-600 uppercase font-bold tracking-widest mb-2">🏢 Floor</p>
-                    <p class="text-2xl font-bold text-emerald-700">
-                        {% if order.floor %}
-                            {{ order.floor.name }}
-                        {% elif request.session.table_info %}
-                            {{ request.session.table_info.floor }}
-                        {% else %}
-                            N/A
-                        {% endif %}
-                    </p>
-                </div>
-                <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-4 border border-blue-200">
-                    <p class="text-xs text-blue-600 uppercase font-bold tracking-widest mb-2">🪑 Table</p>
-                    <p class="text-2xl font-bold text-blue-700">
-                        {% if order.order_table %}
-                            #{{ order.order_table.table_number }}
-                        {% elif request.session.table_info %}
-                            #{{ request.session.table_info.number }}
-                        {% else %}
-                            N/A
-                        {% endif %}
-                    </p>
-                </div>
-                <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-4 border border-purple-200">
-                    <p class="text-xs text-purple-600 uppercase font-bold tracking-widest mb-2">👥 Seats</p>
-                    <p class="text-2xl font-bold text-purple-700">
-                        {% if order.order_table %}
-                            {{ order.order_table.seating_capacity }} Seats
-                        {% elif request.session.table_info %}
-                            {{ request.session.table_info.seating }} Seats
-                        {% else %}
-                            N/A
-                        {% endif %}
-                    </p>
-                </div>
-            </div>
-        </div>
-        {% endif %}
+    <!-- Table info (from QR / order) -->
+    {% if request.session.table_info or order.order_table %}
+    <div class="card" style="padding:18px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;border-left:4px solid var(--green);">
+        <div><div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Floor</div>
+            <div class="font-serif" style="font-size:18px;font-weight:700;">{% if order.floor %}{{ order.floor.name }}{% elif request.session.table_info %}{{ request.session.table_info.floor }}{% else %}—{% endif %}</div></div>
+        <div><div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Table</div>
+            <div class="font-serif" style="font-size:18px;font-weight:700;">{% if order.order_table %}#{{ order.order_table.table_number }}{% elif request.session.table_info %}#{{ request.session.table_info.number }}{% else %}—{% endif %}</div></div>
+        <div><div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:600;">Seats</div>
+            <div class="font-serif" style="font-size:18px;font-weight:700;">{% if order.order_table %}{{ order.order_table.seating_capacity }}{% elif request.session.table_info %}{{ request.session.table_info.seating }}{% else %}—{% endif %}</div></div>
+    </div>
+    {% endif %}
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            
-            <!-- Payment Method Selection -->
-            <div class="lg:col-span-2">
-                <div class="card-modern p-8">
-                    <h2 class="text-2xl font-bold text-gray-900 mb-8 flex items-center space-x-3">
-                        <i class="fas fa-credit-card text-purple-600"></i>
-                        <span>Select Payment Method</span>
-                    </h2>
+    <div style="display:grid;grid-template-columns:1fr;gap:20px;" class="pay-grid">
+        <!-- Payment methods -->
+        <div>
+            <div class="card" style="padding:24px;">
+                <h2 style="font-size:18px;font-weight:600;margin:0 0 18px;"><i class="fas fa-credit-card" style="color:var(--primary);margin-right:8px;"></i>Select Payment Method</h2>
 
-                    <form id="payment-form" method="POST" class="space-y-6">
-                        {% csrf_token %}
+                <form id="payment-form" method="POST" style="display:flex;flex-direction:column;gap:12px;">
+                    {% csrf_token %}
 
-                        <!-- Razorpay Option -->
-                        <label class="relative flex items-start p-6 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-purple-500 hover:bg-purple-50 transition group">
-                            <input type="radio" name="payment_method" value="razorpay" class="mt-1" checked />
-                            <div class="ml-4 flex-grow">
-                                <h3 class="text-lg font-bold text-gray-900 flex items-center space-x-2">
-                                    <span class="text-2xl">💳</span>
-                                    <span>Razorpay Payment</span>
-                                    <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">Popular</span>
-                                </h3>
-                                <p class="text-gray-600 text-sm mt-2">Instant UPI payments via QR code or other payment methods</p>
-                                <div class="mt-3 flex items-center space-x-3">
-                                    <span class="inline-flex items-center space-x-1 text-xs text-gray-500">
-                                        <i class="fas fa-shield-alt text-green-600"></i>
-                                        <span>256-bit SSL Encrypted</span>
-                                    </span>
-                                    <span class="inline-flex items-center space-x-1 text-xs text-gray-500">
-                                        <i class="fas fa-check-circle text-green-600"></i>
-                                        <span>Instant Confirmation</span>
-                                    </span>
-                                </div>
-                            </div>
-                        </label>
-
-                        <!-- Cash Option -->
-                        <label class="relative flex items-start p-6 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-green-500 hover:bg-green-50 transition">
-                            <input type="radio" name="payment_method" value="cash" class="mt-1" />
-                            <div class="ml-4 flex-grow">
-                                <h3 class="text-lg font-bold text-gray-900 flex items-center space-x-2">
-                                    <span class="text-2xl">💵</span>
-                                    <span>Cash Payment</span>
-                                </h3>
-                                <p class="text-gray-600 text-sm mt-2">Pay with cash at the counter</p>
-                                <div class="mt-3 text-xs text-gray-500">
-                                    <i class="fas fa-info-circle mr-1"></i>
-                                    Please have exact change ready
-                                </div>
-                            </div>
-                        </label>
-
-                        <!-- Card Option -->
-                        <label class="relative flex items-start p-6 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-indigo-500 hover:bg-indigo-50 transition">
-                            <input type="radio" name="payment_method" value="card" class="mt-1" />
-                            <div class="ml-4 flex-grow">
-                                <h3 class="text-lg font-bold text-gray-900 flex items-center space-x-2">
-                                    <span class="text-2xl">🏦</span>
-                                    <span>Card at Counter</span>
-                                </h3>
-                                <p class="text-gray-600 text-sm mt-2">Pay with debit/credit card at the billing counter</p>
-                                <div class="mt-3 text-xs text-gray-500">
-                                    <i class="fas fa-swipe mr-1"></i>
-                                    Card machine available
-                                </div>
-                            </div>
-                        </label>
-
-                        <!-- UPI Option -->
-                        <label class="relative flex items-start p-6 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-orange-500 hover:bg-orange-50 transition">
-                            <input type="radio" name="payment_method" value="upi" class="mt-1" />
-                            <div class="ml-4 flex-grow">
-                                <h3 class="text-lg font-bold text-gray-900 flex items-center space-x-2">
-                                    <span class="text-2xl">📱</span>
-                                    <span>UPI via Razorpay</span>
-                                </h3>
-                                <p class="text-gray-600 text-sm mt-2">Quick payment through Google Pay, PhonePe, BHIM, or any UPI app</p>
-                                <div class="mt-3 flex items-center space-x-3">
-                                    <span class="inline-flex items-center space-x-1 text-xs text-gray-500">
-                                        <i class="fas fa-bolt text-yellow-600"></i>
-                                        <span>Instant</span>
-                                    </span>
-                                </div>
-                            </div>
-                        </label>
-
-                        <!-- Notes Field -->
-                        <div class="pt-6 border-t-2 border-gray-200">
-                            <label class="block text-sm font-semibold text-gray-900 mb-3">Additional Notes (Optional)</label>
-                            <textarea name="notes" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Special instructions or notes..."></textarea>
+                    <label class="pay-option" style="display:flex;align-items:flex-start;gap:14px;padding:16px;border:1px solid var(--border);border-radius:14px;cursor:pointer;">
+                        <input type="radio" name="payment_method" value="razorpay" checked style="margin-top:4px;">
+                        <div>
+                            <div style="font-weight:600;font-size:15px;">💳 Razorpay Payment <span class="pill pill-amber" style="font-size:11px;">Popular</span></div>
+                            <div style="font-size:13px;color:var(--muted);margin-top:2px;">Instant UPI / card payments — secure &amp; verified.</div>
                         </div>
+                    </label>
 
-                        <!-- Submit Button -->
-                        <button type="submit" class="w-full btn-primary text-white font-bold py-4 rounded-lg text-lg transition flex items-center justify-center space-x-2">
-                            <i class="fas fa-arrow-right"></i>
-                            <span>Proceed to Payment</span>
-                        </button>
-
-                        <!-- QR Code Section (Hidden until Razorpay is selected) -->
-                        <div id="qr-section" class="hidden mt-8 p-6 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg border-2 border-blue-300">
-                            <h3 class="text-lg font-bold text-gray-900 mb-4 text-center">
-                                <i class="fas fa-qrcode text-blue-600 mr-2"></i>
-                                Scan to Pay with UPI
-                            </h3>
-                            <div class="flex flex-col items-center">
-                                <div id="razorpay-qr-container" class="bg-white p-4 rounded-lg shadow-lg">
-                                    <img id="qr-code-img" src="" alt="Razorpay Payment QR Code" class="w-64 h-64">
-                                </div>
-                                <p class="text-center text-gray-600 text-sm mt-4">
-                                    <i class="fas fa-mobile-alt text-purple-600 mr-1"></i>
-                                    Scan with any UPI app to complete payment instantly
-                                </p>
-                                <p class="text-center text-gray-500 text-xs mt-2">
-                                    Amount: <span class="font-bold text-lg text-purple-600">₹{{ order.total_amount|floatformat:2 }}</span>
-                                </p>
-                            </div>
+                    <label class="pay-option" style="display:flex;align-items:flex-start;gap:14px;padding:16px;border:1px solid var(--border);border-radius:14px;cursor:pointer;">
+                        <input type="radio" name="payment_method" value="upi" style="margin-top:4px;">
+                        <div>
+                            <div style="font-weight:600;font-size:15px;">📱 UPI via Razorpay</div>
+                            <div style="font-size:13px;color:var(--muted);margin-top:2px;">Google Pay, PhonePe, BHIM or any UPI app.</div>
                         </div>
-                    </form>
-                </div>
-            </div>
+                    </label>
 
-            <!-- Order Summary (Sticky) -->
-            <div class="lg:col-span-1">
-                <div class="card-modern p-8 sticky top-24 border-t-4 border-purple-500">
-                    <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center space-x-2">
-                        <i class="fas fa-receipt text-purple-600"></i>
-                        <span>Order Summary</span>
-                    </h2>
-                    
-                    <!-- Order Items -->
-                    <div class="mb-6 max-h-64 overflow-y-auto">
-                        <h3 class="font-semibold text-gray-900 mb-3">Items:</h3>
-                        <div class="space-y-2">
-                            {% for item in order.items %}
-                            <div class="flex justify-between text-sm">
-                                <span class="text-gray-700">{{ item.product.name }} x{{ item.quantity }}</span>
-                                <span class="font-semibold text-gray-900">₹{{ item.price|floatformat:2 }}</span>
-                            </div>
-                            {% endfor %}
+                    <label class="pay-option" style="display:flex;align-items:flex-start;gap:14px;padding:16px;border:1px solid var(--border);border-radius:14px;cursor:pointer;">
+                        <input type="radio" name="payment_method" value="cash" style="margin-top:4px;">
+                        <div>
+                            <div style="font-weight:600;font-size:15px;">💵 Cash Payment</div>
+                            <div style="font-size:13px;color:var(--muted);margin-top:2px;">Collect cash at the counter.</div>
                         </div>
+                    </label>
+
+                    <label class="pay-option" style="display:flex;align-items:flex-start;gap:14px;padding:16px;border:1px solid var(--border);border-radius:14px;cursor:pointer;">
+                        <input type="radio" name="payment_method" value="card" style="margin-top:4px;">
+                        <div>
+                            <div style="font-weight:600;font-size:15px;">🏦 Card at Counter</div>
+                            <div style="font-size:13px;color:var(--muted);margin-top:2px;">Swipe debit/credit at the billing counter.</div>
+                        </div>
+                    </label>
+
+                    <div style="margin-top:8px;">
+                        <label class="field-label" for="notes">Additional Notes (optional)</label>
+                        <textarea name="notes" id="notes" rows="2" class="field-input" placeholder="Special instructions…"></textarea>
                     </div>
 
-                    <!-- Pricing Breakdown -->
-                    <div class="bg-gradient-to-br from-purple-50 to-pink-50 rounded-lg p-4 border border-purple-200 space-y-3">
-                        <div class="flex justify-between">
-                            <span class="text-gray-700">Subtotal:</span>
-                            <span class="font-semibold text-gray-900">₹{{ order.subtotal|default:"0.00"|floatformat:2 }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-gray-700">Tax (10%):</span>
-                            <span class="font-semibold text-gray-900">₹{{ order.tax|default:"0.00"|floatformat:2 }}</span>
-                        </div>
-                        {% if order.discount > 0 %}
-                        <div class="flex justify-between text-green-600">
-                            <span>Discount:</span>
-                            <span class="font-semibold">-₹{{ order.discount|floatformat:2 }}</span>
-                        </div>
-                        {% endif %}
-                        <hr class="border-purple-200">
-                        <div class="flex justify-between text-lg">
-                            <span class="font-bold text-gray-900">Total Amount:</span>
-                            <span class="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">₹{{ order.total_amount|floatformat:2 }}</span>
-                        </div>
-                    </div>
+                    <button type="submit" class="btn-primary" style="padding:14px;font-size:15px;margin-top:6px;"><i class="fas fa-arrow-right"></i> Proceed to Payment</button>
 
-                    <!-- Order Details -->
-                    <div class="mt-6 space-y-2 text-sm">
-                        <div class="flex justify-between">
-                            <span class="text-gray-600">Order ID:</span>
-                            <span class="font-semibold text-gray-900">#{{ order.id|slice:"-8:" }}</span>
+                    <!-- QR (shown for Razorpay/UPI) -->
+                    <div id="qr-section" style="display:none;margin-top:12px;padding:20px;background:var(--chip);border-radius:14px;text-align:center;">
+                        <h3 style="font-size:15px;font-weight:600;margin:0 0 12px;"><i class="fas fa-qrcode" style="color:var(--primary);margin-right:6px;"></i>Scan to Pay with UPI</h3>
+                        <div id="razorpay-qr-container" style="background:#fff;padding:12px;border-radius:12px;display:inline-block;">
+                            <img id="qr-code-img" src="" alt="Payment QR" style="width:220px;height:220px;object-fit:contain;">
                         </div>
-                        <div class="flex justify-between">
-                            <span class="text-gray-600">Items Count:</span>
-                            <span class="font-semibold text-gray-900">{{ order.items.count }}</span>
+                        <p style="font-size:13px;color:var(--muted);margin:12px 0 0;">Amount: <b style="color:var(--primary);">₹{{ order.total_amount|floatformat:2 }}</b></p>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Order summary -->
+        <div>
+            <div class="card" style="padding:22px;position:sticky;top:16px;">
+                <h2 style="font-size:17px;font-weight:600;margin:0 0 16px;"><i class="fas fa-receipt" style="color:var(--primary);margin-right:8px;"></i>Order Summary</h2>
+
+                <div style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;margin-bottom:14px;">
+                    {% for item in order.items %}
+                        <div style="display:flex;justify-content:space-between;font-size:14px;">
+                            <span style="color:var(--muted);">{{ item.product.name }} × {{ item.quantity }}</span>
+                            <span style="font-weight:600;">₹{{ item.total_price|floatformat:2 }}</span>
                         </div>
-                        <div class="flex justify-between">
-                            <span class="text-gray-600">Payment Status:</span>
-                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold
-                                {% if order.payment_status == 'completed' %}bg-green-100 text-green-800
-                                {% elif order.payment_status == 'initiated' %}bg-yellow-100 text-yellow-800
-                                {% else %}bg-red-100 text-red-800{% endif %}">
-                                {{ order.get_payment_status_display }}
-                            </span>
-                        </div>
+                    {% endfor %}
+                </div>
+
+                <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+                    <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--muted);"><span>Subtotal</span><span>₹{{ order.subtotal|default:"0.00"|floatformat:2 }}</span></div>
+                    <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--muted);"><span>CGST (9%)</span><span>₹{{ order.cgst|floatformat:2 }}</span></div>
+                    <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--muted);"><span>SGST (9%)</span><span>₹{{ order.sgst|floatformat:2 }}</span></div>
+                    {% if order.discount > 0 %}<div style="display:flex;justify-content:space-between;font-size:14px;color:var(--green);"><span>Discount</span><span>-₹{{ order.discount|floatformat:2 }}</span></div>{% endif %}
+                    <div style="display:flex;justify-content:space-between;font-size:20px;font-weight:700;border-top:1px solid var(--border);padding-top:10px;"><span>Total</span><span style="color:var(--primary);">₹{{ order.total_amount|floatformat:2 }}</span></div>
+                </div>
+
+                <div style="margin-top:16px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);">
+                    <div style="display:flex;justify-content:space-between;"><span>Order</span><span>{{ order.invoice_number }}</span></div>
+                    <div style="display:flex;justify-content:space-between;"><span>Items</span><span>{{ order.items.count }}</span></div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;"><span>Payment</span>
+                        <span class="pill {% if order.payment_status == 'completed' %}pill-green{% elif order.payment_status == 'failed' %}pill-red{% else %}pill-amber{% endif %}">{{ order.get_payment_status_display }}</span>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<style>
+    .pay-option:has(input:checked) { border-color: var(--primary); background: var(--chip); }
+    @media (min-width: 900px) { .pay-grid { grid-template-columns: 1fr 340px; align-items: start; } }
+</style>
 
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
@@ -263,11 +131,10 @@ paymentMethodInputs.forEach(input => {
     input.addEventListener('change', function() {
         const qrSection = document.getElementById('qr-section');
         if (this.value === 'razorpay' || this.value === 'upi') {
-            qrSection.classList.remove('hidden');
-            // Fetch QR code when Razorpay/UPI is selected
+            qrSection.style.display = 'block';
             fetchRazorpayQR();
         } else {
-            qrSection.classList.add('hidden');
+            qrSection.style.display = 'none';
         }
     });
 });
@@ -277,23 +144,17 @@ async function fetchRazorpayQR() {
     try {
         const form = document.getElementById('payment-form');
         const formData = new FormData(form);
-        
-        // Add a flag to indicate QR fetch only
         formData.append('fetch_qr_only', 'true');
-        
+
         const response = await fetch(window.location.href, {
             method: 'POST',
             body: formData,
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
 
         const data = await response.json();
-        
         if (data.qr_code) {
             document.getElementById('qr-code-img').src = data.qr_code;
-            document.getElementById('razorpay-qr-container').style.display = 'flex';
         }
     } catch (error) {
         console.log('QR code will be shown after payment is initiated');
@@ -304,10 +165,10 @@ async function fetchRazorpayQR() {
 document.addEventListener('DOMContentLoaded', function() {
     const selectedMethod = document.querySelector('input[name="payment_method"]:checked');
     if (selectedMethod && (selectedMethod.value === 'razorpay' || selectedMethod.value === 'upi')) {
-        document.getElementById('qr-section').classList.remove('hidden');
+        document.getElementById('qr-section').style.display = 'block';
         setTimeout(fetchRazorpayQR, 500);
     }
-    
+
     const paymentForm = document.getElementById('payment-form');
     if (paymentForm) {
         paymentForm.addEventListener('submit', handlePaymentFormSubmit);
@@ -316,14 +177,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
 async function handlePaymentFormSubmit(e) {
     e.preventDefault();
-    
     const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
-    
     if (paymentMethod === 'razorpay' || paymentMethod === 'upi') {
-        // Handle Razorpay payment
         initiateRazorpayPayment();
     } else {
-        // For cash, card, and other methods, submit normally
         this.submit();
     }
 }
@@ -331,100 +188,60 @@ async function handlePaymentFormSubmit(e) {
 // Initiate Razorpay Payment
 async function initiateRazorpayPayment() {
     try {
-        console.log('Starting Razorpay payment initiation');
-        
         const form = document.getElementById('payment-form');
         const formData = new FormData(form);
         formData.append('init_payment', 'true');
-        
-        // Get CSRF token from the form
         const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-        
-        console.log('Sending payment init request to:', window.location.href);
-        console.log('Form data:', Object.fromEntries(formData));
-        
+
         const response = await fetch(window.location.href, {
             method: 'POST',
             body: formData,
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRFToken': csrftoken
-            }
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrftoken }
         });
 
-        console.log('Response status:', response.status);
-        
-        // Check if response is JSON
         const contentType = response.headers.get("content-type");
         if (!contentType || !contentType.includes("application/json")) {
             console.error('Response is not JSON:', await response.text());
             alert('Invalid response from server');
             return;
         }
-        
+
         const data = await response.json();
-        
-        console.log('Payment initiation response:', data);
-        
         if (data.success && data.razorpay_key_id && data.razorpay_order_id) {
-            console.log('Opening Razorpay modal');
             openRazorpayModal(data);
         } else {
-            console.error('Payment init failed:', data);
             alert('Failed to initiate payment: ' + (data.error || 'Unknown error'));
         }
     } catch (error) {
-        console.error('Payment error:', error);
         alert('Error initiating payment: ' + error.message);
     }
 }
 
 // Open Razorpay Modal
 function openRazorpayModal(paymentData) {
-    console.log('Opening Razorpay modal with data:', paymentData);
-    
-    // Check if Razorpay SDK is loaded
     if (typeof Razorpay === 'undefined') {
         alert('Razorpay SDK not loaded. Please refresh the page.');
         return;
     }
-    
     const options = {
         "key": paymentData.razorpay_key_id,
-        "amount": paymentData.amount * 100, // Amount in paise
+        "amount": paymentData.amount * 100,
         "currency": "INR",
         "order_id": paymentData.razorpay_order_id,
-        "name": "Cafe Order",
+        "name": "CAFE POS",
         "description": "Order #" + paymentData.order_number,
         "handler": function(response) {
-            console.log('Razorpay success response:', response);
             handleRazorpaySuccess(response, paymentData.razorpay_order_id);
         },
-        "prefill": {
-            "name": "Guest",
-            "email": "customer@example.com",
-            "contact": "9999999999"
-        },
-        "notes": {
-            "order_number": paymentData.order_number,
-            "order_id": paymentData.razorpay_order_id
-        },
-        "theme": {
-            "color": "#9333ea"
-        }
+        "prefill": { "name": "Guest", "email": "customer@example.com", "contact": "9999999999" },
+        "notes": { "order_number": paymentData.order_number, "order_id": paymentData.razorpay_order_id },
+        "theme": { "color": "#B45E2E" }
     };
-    
     try {
         const rzp = new Razorpay(options);
-        
-        rzp.on('payment.failed', function(response) {
-            console.log('Razorpay payment failed:', response);
-            handleRazorpayFailure(response);
-        });
-        
+        rzp.on('payment.failed', function(response) { handleRazorpayFailure(response); });
         rzp.open();
     } catch (error) {
-        console.error('Error opening Razorpay modal:', error);
         alert('Error opening payment modal: ' + error.message);
     }
 }
@@ -432,42 +249,39 @@ function openRazorpayModal(paymentData) {
 // Handle Razorpay Success
 function handleRazorpaySuccess(response, orderId) {
     const form = document.getElementById('payment-form');
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = 'payment_confirmed';
-    input.value = 'true';
-    form.appendChild(input);
-    
-    // Show success message
-    alert('✅ Payment Successful!\n\nOrder ID: ' + orderId + '\nPayment ID: ' + response.razorpay_payment_id);
-    
-    // Submit the form via AJAX to handle JSON response
+    // Send the Razorpay proof so the server can verify the signature before it
+    // records the payment (the server rejects an unverified confirmation).
+    const fields = {
+        payment_confirmed: 'true',
+        razorpay_payment_id: response.razorpay_payment_id || '',
+        razorpay_order_id: response.razorpay_order_id || orderId || '',
+        razorpay_signature: response.razorpay_signature || ''
+    };
+    Object.keys(fields).forEach(function (name) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = fields[name];
+        form.appendChild(input);
+    });
+
     const formData = new FormData(form);
     fetch(form.action || window.location.href, {
         method: 'POST',
         body: formData,
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest'
-        }
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
     })
     .then(response => response.json())
     .then(data => {
-        if (data.success && data.redirect) {
-            window.location.href = data.redirect;
-        } else if (data.success) {
-            window.location.href = '/dashboard/';
-        }
+        if (data.success && data.redirect) { window.location.href = data.redirect; }
+        else if (data.success) { window.location.href = '/dashboard/'; }
     })
-    .catch(error => {
-        console.error('Error:', error);
-        window.location.href = '/dashboard/';
-    });
+    .catch(error => { window.location.href = '/dashboard/'; });
 }
 
 // Handle Razorpay Failure
 function handleRazorpayFailure(response) {
-    alert('❌ Payment Failed\n\nError Code: ' + response.error.code + '\nDescription: ' + response.error.description);
+    alert('❌ Payment Failed\n\n' + (response.error ? response.error.description : 'Please try again.'));
 }
 </script>
-
 {% endblock %}

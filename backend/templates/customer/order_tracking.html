@@ -135,8 +135,11 @@
                 {% endif %}
             </div>
             {% endif %}
+            <a href="{% url 'order_invoice' order.id %}" class="odoo-btn odoo-btn-primary" style="margin-top:1rem;display:inline-block;">
+                <i class="fas fa-file-invoice"></i> View / Print Invoice
+            </a>
         </div>
-        
+
         <!-- Current Status -->
         <div style="text-align: center; margin-bottom: 2rem;">
             <p style="color: var(--odoo-slate); font-size: 1rem; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Current Status:</p>

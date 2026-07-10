@@ -3,69 +3,23 @@
 {% block title %}Delete User - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gray-50">
-    <header class="bg-white shadow">
-        <div class="max-w-7xl mx-auto py-6 px-4">
-            <h1 class="text-3xl font-bold text-red-600">Delete User</h1>
+<div style="max-width:440px;margin:0 auto;">
+    <div class="card" style="padding:28px;text-align:center;">
+        <div style="width:56px;height:56px;border-radius:50%;background:oklch(93% 0.045 25);color:oklch(45% 0.15 25);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:22px;"><i class="fas fa-triangle-exclamation"></i></div>
+        <h1 style="font-size:20px;font-weight:600;margin:0 0 6px;">Delete user?</h1>
+        <p style="color:var(--muted);font-size:14px;margin:0 0 18px;">This can't be undone.</p>
+        <div style="background:var(--chip);border-radius:12px;padding:14px 16px;text-align:left;margin-bottom:18px;font-size:14px;">
+            <div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);">Username</span><span style="font-weight:600;">{{ user.username }}</span></div>
+            <div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);">Email</span><span style="font-weight:600;">{{ user.email }}</span></div>
+            <div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:var(--muted);">Full name</span><span style="font-weight:600;">{{ user.get_full_name|default:"—" }}</span></div>
         </div>
-    </header>
-
-    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-        <!-- Error Messages -->
-        {% if messages %}
-            {% for message in messages %}
-                <div class="mb-4 p-4 rounded {% if message.tags %}bg-{{ message.tags }}-100 text-{{ message.tags }}-800{% else %}bg-red-100 text-red-800{% endif %}">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        {% endif %}
-
-        <!-- Confirmation Box -->
-        <div class="bg-white shadow rounded-lg p-8 max-w-md">
-            <div class="text-center">
-                <svg class="h-12 w-12 text-red-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4v2m0 5a9 9 0 110-18 9 9 0 010 18z" />
-                </svg>
-                
-                <h2 class="text-lg font-medium text-gray-900 mb-2">Delete User</h2>
-                
-                <p class="text-gray-600 mb-6">
-                    Are you sure you want to delete <strong>{{ user.username }}</strong>?
-                </p>
-                
-                <p class="text-sm text-red-600 mb-6">
-                    This action cannot be undone. All user data will be permanently deleted.
-                </p>
-
-                <!-- User Info -->
-                <div class="bg-gray-50 rounded p-4 mb-6 text-left">
-                    <div class="mb-2">
-                        <span class="text-gray-600">Username:</span>
-                        <span class="font-medium">{{ user.username }}</span>
-                    </div>
-                    <div class="mb-2">
-                        <span class="text-gray-600">Email:</span>
-                        <span class="font-medium">{{ user.email }}</span>
-                    </div>
-                    <div>
-                        <span class="text-gray-600">Full Name:</span>
-                        <span class="font-medium">{{ user.get_full_name|default:"N/A" }}</span>
-                    </div>
-                </div>
-
-                <!-- Buttons -->
-                <form method="post" class="space-y-3">
-                    {% csrf_token %}
-                    <button type="submit" class="w-full px-4 py-2 bg-red-600 border border-transparent rounded-md shadow-sm text-sm font-medium text-white hover:bg-red-700">
-                        Yes, Delete User
-                    </button>
-                </form>
-                
-                <a href="{% url 'users' %}" class="block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
-                    Cancel
-                </a>
+        <form method="post">
+            {% csrf_token %}
+            <div style="display:flex;gap:12px;">
+                <button type="submit" style="flex:1;padding:.7rem;background:var(--danger);color:#fff;border:none;border-radius:12px;font-weight:700;cursor:pointer;font-family:inherit;">Delete</button>
+                <a href="{% url 'users' %}" class="btn-ghost" style="flex:1;padding:.7rem;">Cancel</a>
             </div>
-        </div>
-    </main>
+        </form>
+    </div>
 </div>
 {% endblock %}

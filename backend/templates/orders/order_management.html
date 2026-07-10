@@ -1,297 +1,115 @@
 {% extends "base/base.html" %}
 
-{% block title %}Order Management - Staff {% endblock %}
+{% block title %}Order Management - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gray-100 py-8 px-4">
-    <div class="max-w-7xl mx-auto">
-        
-        <!-- Header -->
-        <div class="mb-8">
-            <h1 class="text-4xl font-bold text-gray-900 mb-2">📋 Order Management</h1>
-            <p class="text-gray-600">Manage customer orders and update status</p>
-        </div>
+<div style="max-width:1100px;">
+    <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0 0 4px;">Order Management</h1>
+    <p style="font-size:14px;color:var(--muted);margin:0 0 20px;">Track and advance active orders.</p>
 
-        <!-- Stats Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-            <div class="bg-yellow-100 border-l-4 border-yellow-500 p-6 rounded">
-                <p class="text-yellow-700 font-semibold">Pending</p>
-                <p class="text-4xl font-bold text-yellow-600" id="stat-pending">{{ pending_count }}</p>
-            </div>
-            <div class="bg-blue-100 border-l-4 border-blue-500 p-6 rounded">
-                <p class="text-blue-700 font-semibold">In Progress</p>
-                <p class="text-4xl font-bold text-blue-600" id="stat-in-progress">{{ in_progress_count }}</p>
-            </div>
-            <div class="bg-green-100 border-l-4 border-green-500 p-6 rounded">
-                <p class="text-green-700 font-semibold">Completed</p>
-                <p class="text-4xl font-bold text-green-600" id="stat-completed">{{ completed_count }}</p>
-            </div>
-        </div>
+    <!-- Stat tiles -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:22px;">
+        <div class="card" style="padding:18px;"><div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">Pending</div><div class="font-serif" id="stat-pending" style="font-size:30px;font-weight:700;color:var(--amber);">{{ pending_count }}</div></div>
+        <div class="card" style="padding:18px;"><div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">In Progress</div><div class="font-serif" id="stat-in-progress" style="font-size:30px;font-weight:700;color:var(--blue);">{{ in_progress_count }}</div></div>
+        <div class="card" style="padding:18px;"><div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">Completed</div><div class="font-serif" id="stat-completed" style="font-size:30px;font-weight:700;color:var(--green);">{{ completed_count }}</div></div>
+    </div>
 
-        <!-- Messages -->
-        {% if messages %}
-        <div class="mb-6">
-            {% for message in messages %}
-            <div class="{% if message.tags %}bg-{{ message.tags }}-100 border-{{ message.tags }}-400 text-{{ message.tags }}-700{% else %}bg-green-100 border-green-400 text-green-700{% endif %} border px-4 py-3 rounded mb-2">
-                {{ message }}
-            </div>
-            {% endfor %}
+    <div class="card" style="overflow:hidden;">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border);"><h3 style="font-size:16px;font-weight:600;margin:0;">Active Orders</h3></div>
+        {% if orders %}
+        <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr style="background:var(--chip);">
+                        <th style="padding:12px 20px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Order</th>
+                        <th style="padding:12px 20px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Customer</th>
+                        <th style="padding:12px 20px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Items</th>
+                        <th style="padding:12px 20px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Amount</th>
+                        <th style="padding:12px 20px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Status</th>
+                        <th style="padding:12px 20px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="orders-tbody">
+                    {% for order in orders %}
+                    <tr style="border-top:1px solid var(--border);" data-order-id="{{ order.id }}" data-status="{{ order.status }}" data-kitchen-status="{{ order.kitchen_status }}">
+                        <td style="padding:14px 20px;font-weight:700;color:var(--primary);">#{{ order.id|slice:"-6:" }}</td>
+                        <td style="padding:14px 20px;"><div style="font-weight:600;">{{ order.customer.first_name }} {{ order.customer.last_name }}</div><div style="font-size:13px;color:var(--muted);">{{ order.customer.phone }}</div></td>
+                        <td style="padding:14px 20px;font-size:13px;color:var(--muted);">{% for item in order.orderitem_set.all %}{{ item.product.name }} ({{ item.quantity }}){% if not forloop.last %}, {% endif %}{% endfor %}</td>
+                        <td style="padding:14px 20px;font-weight:700;">₹{{ order.total_amount|floatformat:2 }}</td>
+                        <td style="padding:14px 20px;">
+                            <span class="status-badge px-3 py-1 rounded-full text-sm font-semibold
+                                {% if order.status == 'pending' %}bg-yellow-100 text-yellow-800
+                                {% elif order.status == 'confirmed' %}bg-blue-100 text-blue-800
+                                {% elif order.status == 'in_progress' %}bg-orange-100 text-orange-800
+                                {% elif order.status == 'completed' %}bg-green-100 text-green-800
+                                {% else %}bg-red-100 text-red-800{% endif %}" id="status-{{ order.id }}">
+                                {{ order.get_status_display }}
+                            </span>
+                        </td>
+                        <td style="padding:14px 20px;">
+                            <form method="post" style="display:inline-flex;gap:6px;">
+                                {% csrf_token %}
+                                <input type="hidden" name="order_id" value="{{ order.id }}">
+                                {% if order.status == 'pending' %}
+                                <button type="submit" name="status" value="confirmed" class="btn-primary" style="padding:6px 12px;font-size:13px;">Confirm</button>
+                                {% endif %}
+                                {% if order.status in 'pending,confirmed' %}
+                                <button type="submit" name="status" value="in_progress" style="padding:6px 12px;font-size:13px;background:var(--blue);color:#fff;border:none;border-radius:10px;font-weight:600;cursor:pointer;font-family:inherit;">Start</button>
+                                {% endif %}
+                                {% if order.status in 'confirmed,in_progress' %}
+                                <button type="submit" name="status" value="completed" style="padding:6px 12px;font-size:13px;background:var(--green);color:#fff;border:none;border-radius:10px;font-weight:600;cursor:pointer;font-family:inherit;">Done</button>
+                                {% endif %}
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if is_paginated %}
+        <div style="padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:center;gap:10px;align-items:center;">
+            {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="btn-ghost" style="padding:6px 14px;">Previous</a>{% endif %}
+            <span style="font-size:13px;color:var(--muted);">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="btn-ghost" style="padding:6px 14px;">Next</a>{% endif %}
         </div>
         {% endif %}
+        {% else %}
+        <div style="padding:48px;text-align:center;color:var(--muted);">No active orders.</div>
+        {% endif %}
+    </div>
 
-        <!-- Orders Table -->
-        <div class="bg-white rounded-lg shadow-lg overflow-hidden">
-            <div class="px-6 py-4 bg-gray-50 border-b">
-                <h2 class="text-2xl font-bold text-gray-900">Active Orders</h2>
-            </div>
-            
-            {% if orders %}
-            <div class="overflow-x-auto">
-                <table class="w-full">
-                    <thead class="bg-gray-200">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-sm font-bold text-gray-700">Order #</th>
-                            <th class="px-6 py-3 text-left text-sm font-bold text-gray-700">Customer</th>
-                            <th class="px-6 py-3 text-left text-sm font-bold text-gray-700">Items</th>
-                            <th class="px-6 py-3 text-left text-sm font-bold text-gray-700">Amount</th>
-                            <th class="px-6 py-3 text-left text-sm font-bold text-gray-700">Current Status</th>
-                            <th class="px-6 py-3 text-left text-sm font-bold text-gray-700">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y" id="orders-tbody">
-                        {% for order in orders %}
-                        <tr class="hover:bg-gray-50 transition" data-order-id="{{ order.id }}" data-status="{{ order.status }}" data-kitchen-status="{{ order.kitchen_status }}">
-                            <td class="px-6 py-4 font-bold text-indigo-600">
-                                #{{ order.id|slice:"-6:" }}
-                            </td>
-                            <td class="px-6 py-4 text-gray-900">
-                                <div class="font-semibold">{{ order.customer.first_name }} {{ order.customer.last_name }}</div>
-                                <div class="text-sm text-gray-500">{{ order.customer.phone }}</div>
-                            </td>
-                            <td class="px-6 py-4 text-gray-700">
-                                {% for item in order.orderitem_set.all %}
-                                <div class="text-sm">• {{ item.product.name }} ({{ item.quantity }})</div>
-                                {% endfor %}
-                            </td>
-                            <td class="px-6 py-4 font-bold text-gray-900">
-                                ₹{{ order.total_amount|floatformat:2 }}
-                            </td>
-                            <td class="px-6 py-4">
-                                <span class="status-badge px-3 py-1 rounded-full text-sm font-semibold
-                                    {% if order.status == 'pending' %}
-                                        bg-yellow-100 text-yellow-800
-                                    {% elif order.status == 'confirmed' %}
-                                        bg-blue-100 text-blue-800
-                                    {% elif order.status == 'in_progress' %}
-                                        bg-orange-100 text-orange-800
-                                    {% elif order.status == 'completed' %}
-                                        bg-green-100 text-green-800
-                                    {% else %}
-                                        bg-red-100 text-red-800
-                                    {% endif %}
-                                " id="status-{{ order.id }}">
-                                    {{ order.get_status_display }}
-                                </span>
-                            </td>
-                            <td class="px-6 py-4">
-                                <form method="post" style="display:inline;">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="order_id" value="{{ order.id }}">
-                                    
-                                    {% if order.status == 'pending' %}
-                                    <button type="submit" name="status" value="confirmed" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded text-sm mr-2 transition">
-                                        Confirm
-                                    </button>
-                                    {% endif %}
-                                    
-                                    {% if order.status in 'pending,confirmed' %}
-                                    <button type="submit" name="status" value="in_progress" class="bg-orange-600 hover:bg-orange-700 text-white font-bold py-1 px-3 rounded text-sm mr-2 transition">
-                                        Start
-                                    </button>
-                                    {% endif %}
-                                    
-                                    {% if order.status in 'confirmed,in_progress' %}
-                                    <button type="submit" name="status" value="completed" class="bg-green-600 hover:bg-green-700 text-white font-bold py-1 px-3 rounded text-sm transition">
-                                        Done
-                                    </button>
-                                    {% endif %}
-                                </form>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Pagination -->
-            {% if is_paginated %}
-            <div class="px-6 py-4 bg-gray-50 border-t flex justify-center gap-2">
-                {% if page_obj.has_previous %}
-                <a href="?page=1" class="px-4 py-2 bg-gray-300 hover:bg-gray-400 rounded">First</a>
-                <a href="?page={{ page_obj.previous_page_number }}" class="px-4 py-2 bg-gray-300 hover:bg-gray-400 rounded">Previous</a>
-                {% endif %}
-                
-                <span class="px-4 py-2">
-                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
-                </span>
-                
-                {% if page_obj.has_next %}
-                <a href="?page={{ page_obj.next_page_number }}" class="px-4 py-2 bg-gray-300 hover:bg-gray-400 rounded">Next</a>
-                <a href="?page={{ page_obj.paginator.num_pages }}" class="px-4 py-2 bg-gray-300 hover:bg-gray-400 rounded">Last</a>
-                {% endif %}
-            </div>
-            {% endif %}
-
-            {% else %}
-            <div class="px-6 py-12 text-center">
-                <p class="text-gray-500 text-lg">No active orders</p>
-            </div>
-            {% endif %}
-        </div>
-
-        <!-- Quick Links -->
-        <div class="mt-8 flex gap-4">
-            <a href="{% url 'kitchen_display' %}" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition">
-                🖥️ Kitchen Display System
-            </a>
-            <a href="{% url 'dashboard' %}" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg transition">
-                ← Back to Dashboard
-            </a>
-        </div>
+    <div style="margin-top:20px;display:flex;gap:12px;">
+        <a href="{% url 'kitchen_display' %}" class="btn-primary" style="padding:10px 18px;font-size:14px;">🖥️ Kitchen Display</a>
+        <a href="{% url 'dashboard' %}" class="btn-ghost" style="padding:10px 18px;font-size:14px;">← Dashboard</a>
     </div>
 </div>
 
-<!-- Auto-refresh script with async polling -->
 <script>
-    // Status display mapping
-    const statusDisplayMap = {
-        'pending': 'Pending',
-        'confirmed': 'Confirmed',
-        'in_progress': 'In Progress',
-        'completed': 'Completed',
-        'cancelled': 'Cancelled'
-    };
-    
-    const statusClassMap = {
-        'pending': 'bg-yellow-100 text-yellow-800',
-        'confirmed': 'bg-blue-100 text-blue-800',
-        'in_progress': 'bg-orange-100 text-orange-800',
-        'completed': 'bg-green-100 text-green-800',
-        'cancelled': 'bg-red-100 text-red-800'
-    };
-    
-    // Fetch updated orders from API
+    const statusDisplayMap = { 'pending':'Pending','confirmed':'Confirmed','in_progress':'In Progress','completed':'Completed','cancelled':'Cancelled' };
+    const statusClassMap = { 'pending':'bg-yellow-100 text-yellow-800','confirmed':'bg-blue-100 text-blue-800','in_progress':'bg-orange-100 text-orange-800','completed':'bg-green-100 text-green-800','cancelled':'bg-red-100 text-red-800' };
     function fetchOrderUpdates() {
-        fetch('/api/order-management/orders/')
-            .then(response => response.json())
-            .then(data => {
-                // Update stats cards
-                updateStats(data);
-                // Update orders table
-                updateOrdersTable(data.orders);
-            })
-            .catch(error => console.error('Error fetching order updates:', error));
+        fetch('/api/order-management/orders/').then(r => r.json()).then(data => { updateStats(data); updateOrdersTable(data.orders); }).catch(e => console.error(e));
     }
-    
-    // Update statistics cards
-    function updateStats(data) {
-        const pendingStat = document.getElementById('stat-pending');
-        const inProgressStat = document.getElementById('stat-in-progress');
-        const completedStat = document.getElementById('stat-completed');
-        
-        if (pendingStat) {
-            const oldValue = pendingStat.textContent;
-            if (oldValue !== String(data.pending_count)) {
-                pendingStat.style.transition = 'all 0.3s ease';
-                pendingStat.style.opacity = '0.5';
-                setTimeout(() => {
-                    pendingStat.textContent = data.pending_count;
-                    pendingStat.style.opacity = '1';
-                }, 150);
-            }
-        }
-        
-        if (inProgressStat) {
-            const oldValue = inProgressStat.textContent;
-            if (oldValue !== String(data.in_progress_count)) {
-                inProgressStat.style.transition = 'all 0.3s ease';
-                inProgressStat.style.opacity = '0.5';
-                setTimeout(() => {
-                    inProgressStat.textContent = data.in_progress_count;
-                    inProgressStat.style.opacity = '1';
-                }, 150);
-            }
-        }
-        
-        if (completedStat) {
-            const oldValue = completedStat.textContent;
-            if (oldValue !== String(data.completed_count)) {
-                completedStat.style.transition = 'all 0.3s ease';
-                completedStat.style.opacity = '0.5';
-                setTimeout(() => {
-                    completedStat.textContent = data.completed_count;
-                    completedStat.style.opacity = '1';
-                }, 150);
-            }
-        }
+    function setStat(id, val) {
+        var el = document.getElementById(id);
+        if (el && el.textContent !== String(val)) { el.style.transition='all .3s ease'; el.style.opacity='0.5'; setTimeout(()=>{ el.textContent=val; el.style.opacity='1'; },150); }
     }
-    
-    // Update orders table
+    function updateStats(data) { setStat('stat-pending',data.pending_count); setStat('stat-in-progress',data.in_progress_count); setStat('stat-completed',data.completed_count); }
     function updateOrdersTable(orders) {
-        const tbody = document.getElementById('orders-tbody');
-        if (!tbody) return;
-        
-        // Track current orders on page
-        const currentOrderIds = new Set();
-        const pageOrderRows = tbody.querySelectorAll('tr[data-order-id]');
-        pageOrderRows.forEach(row => {
-            currentOrderIds.add(row.getAttribute('data-order-id'));
-        });
-        
-        // Update existing rows or add new ones
+        const tbody = document.getElementById('orders-tbody'); if (!tbody) return;
+        const rows = tbody.querySelectorAll('tr[data-order-id]');
         orders.forEach(order => {
-            const orderId = order.id;
-            let row = tbody.querySelector(`tr[data-order-id="${orderId}"]`);
-            
+            const row = tbody.querySelector('tr[data-order-id="'+order.id+'"]');
             if (row) {
-                // Update existing row
-                const statusBadge = row.querySelector(`#status-${orderId}`);
-                const oldStatus = row.getAttribute('data-status');
-                
-                if (statusBadge && oldStatus !== order.status) {
-                    // Update status with smooth transition
-                    statusBadge.style.transition = 'all 0.3s ease';
-                    statusBadge.style.opacity = '0.5';
-                    
-                    setTimeout(() => {
-                        statusBadge.textContent = statusDisplayMap[order.status] || order.status;
-                        statusBadge.className = 'status-badge px-3 py-1 rounded-full text-sm font-semibold ' + (statusClassMap[order.status] || '');
-                        statusBadge.style.opacity = '1';
-                        row.setAttribute('data-status', order.status);
-                        row.setAttribute('data-kitchen-status', order.kitchen_status);
-                    }, 150);
+                const badge = row.querySelector('#status-'+order.id);
+                if (badge && row.getAttribute('data-status') !== order.status) {
+                    badge.style.transition='all .3s ease'; badge.style.opacity='0.5';
+                    setTimeout(()=>{ badge.textContent=statusDisplayMap[order.status]||order.status; badge.className='status-badge px-3 py-1 rounded-full text-sm font-semibold '+(statusClassMap[order.status]||''); badge.style.opacity='1'; row.setAttribute('data-status',order.status); },150);
                 }
             }
         });
-        
-        // Remove orders that are no longer in the pending/in-progress list
-        pageOrderRows.forEach(row => {
-            const orderId = row.getAttribute('data-order-id');
-            const orderExists = orders.some(o => o.id === orderId);
-            
-            if (!orderExists) {
-                // Fade out and remove row
-                row.style.transition = 'opacity 0.3s ease';
-                row.style.opacity = '0';
-                setTimeout(() => {
-                    row.remove();
-                }, 300);
-            }
-        });
+        rows.forEach(row => { const id=row.getAttribute('data-order-id'); if (!orders.some(o=>o.id===id)) { row.style.transition='opacity .3s ease'; row.style.opacity='0'; setTimeout(()=>row.remove(),300); } });
     }
-    
-    // Poll for updates every 2 seconds
     setInterval(fetchOrderUpdates, 2000);
 </script>
-
 {% endblock %}

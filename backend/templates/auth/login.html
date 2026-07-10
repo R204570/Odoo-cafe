@@ -3,77 +3,99 @@
 
 {% block title %}Login - CAFE POS{% endblock %}
 
+{% block extra_css %}
+<style>
+    .login-wrap { min-height: 100vh; display: grid; grid-template-columns: 1fr; }
+    @media (min-width: 900px) { .login-wrap { grid-template-columns: 1.05fr .95fr; } }
+
+    .login-brand {
+        display: none; position: relative; overflow: hidden;
+        background: linear-gradient(150deg, oklch(23% 0.02 45) 0%, oklch(32% 0.05 40) 55%, oklch(60% 0.16 35) 130%);
+        color: #fff; padding: 3rem;
+    }
+    @media (min-width: 900px) { .login-brand { display: flex; flex-direction: column; justify-content: space-between; } }
+    .login-brand .blob { position: absolute; border-radius: 999px; filter: blur(8px); opacity: .32; }
+    .login-brand .blob.b1 { width: 260px; height: 260px; background: oklch(70% 0.14 75); top: -60px; right: -40px; animation: float1 9s ease-in-out infinite; }
+    .login-brand .blob.b2 { width: 200px; height: 200px; background: oklch(56% 0.09 145); bottom: -50px; left: -30px; animation: float2 11s ease-in-out infinite; }
+    @keyframes float1 { 0%,100% { transform: translateY(0) } 50% { transform: translateY(22px) } }
+    @keyframes float2 { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-24px) } }
+
+    .login-card { display: flex; align-items: center; justify-content: center; padding: 2rem; background: var(--page); }
+    .login-card-inner { width: 100%; max-width: 420px; animation: cardIn .6s var(--ease) both; }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+    .field-input {
+        width: 100%; padding: .8rem 1rem; border: 1px solid var(--border); border-radius: 12px;
+        font-size: .95rem; font-family: inherit; background: #fff; color: var(--ink);
+        transition: border-color .25s var(--ease), box-shadow .25s var(--ease);
+    }
+    .field-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px oklch(60% 0.16 35 / .14); }
+
+    .login-btn {
+        width: 100%; padding: .85rem 1.5rem; border: none; border-radius: 12px; color: #fff; cursor: pointer;
+        font-weight: 700; font-size: .98rem; font-family: inherit; background: var(--primary);
+        transition: transform .25s var(--ease), box-shadow .25s var(--ease), background .2s var(--ease);
+    }
+    .login-btn:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 12px 24px oklch(60% 0.16 35 / .3); }
+    .login-btn:active { transform: translateY(0) scale(.98); }
+</style>
+{% endblock %}
+
 {% block content %}
-<div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #714b67 0%, #008ec4 100%);">
-    <div style="background: white; border-radius: 8px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2); padding: 2.5rem; width: 100%; max-width: 420px;">
-        <!-- Logo -->
-        <div style="text-align: center; margin-bottom: 2rem;">
-            <img src="{% static 'images/odoo-cafe-logo-login.svg' %}" alt="Odoo Cafe Logo" style="max-width: 280px; height: auto; margin: 0 auto;">
+<div class="login-wrap">
+    <aside class="login-brand">
+        <span class="blob b1"></span>
+        <span class="blob b2"></span>
+        <div style="position:relative;z-index:1;display:flex;align-items:center;gap:.75rem;">
+            <div style="width:38px;height:38px;border-radius:50%;background:oklch(60% 0.16 35);display:flex;align-items:center;justify-content:center;font-family:'Lora',serif;font-weight:700;font-size:18px;">A</div>
+            <span class="font-serif" style="font-size:1.4rem;font-weight:700;">CAFE POS</span>
         </div>
-        
-        {% if form.non_field_errors %}
-            <div style="background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; padding: 1rem; border-radius: 4px; margin-bottom: 1.5rem;">
-                {% for error in form.non_field_errors %}
-                    <p style="margin: 0;">{{ error }}</p>
-                {% endfor %}
-            </div>
-        {% endif %}
+        <div style="position:relative;z-index:1;">
+            <h2 class="font-serif" style="font-size:2.4rem;font-weight:600;line-height:1.15;">
+                Run your cafe,<br>one warm order at a time.
+            </h2>
+            <p style="margin-top:1rem;max-width:36ch;opacity:.85;font-family:'Work Sans',sans-serif;">
+                Orders, kitchen display, tables &amp; payments — all in one calm, fast workspace.
+            </p>
+        </div>
+        <p style="position:relative;z-index:1;opacity:.6;font-size:.85rem;">Secure by design · Django</p>
+    </aside>
 
-        <form method="post" style="display: flex; flex-direction: column; gap: 1.5rem;">
-            {% csrf_token %}
-            
-            <div>
-                <label for="{{ form.username.id_for_label }}" style="display: block; font-size: 0.95rem; font-weight: 500; color: #343a40; margin-bottom: 0.5rem;">
-                    Username
-                </label>
-                <input 
-                    type="text"
-                    name="username"
-                    id="{{ form.username.id_for_label }}"
-                    required
-                    style="width: 100%; padding: 0.75rem; border: 1px solid {% if form.username.errors %}#dc3545{% else %}#e3e6f0{% endif %}; border-radius: 4px; font-size: 0.95rem; font-family: inherit; transition: all 0.3s ease; background-color: white;"
-                    placeholder="Enter your username"
-                    value="{{ form.username.value|default:'' }}"
-                    onblur="this.style.borderColor = '#e3e6f0'; this.style.boxShadow = 'none';"
-                    onfocus="this.style.borderColor = '#008ec4'; this.style.boxShadow = '0 0 0 3px rgba(0, 142, 196, 0.1)';"
-                />
-                {% if form.username.errors %}
-                    <span style="color: #dc3545; font-size: 0.85rem; display: block; margin-top: 0.25rem;">{{ form.username.errors.0 }}</span>
-                {% endif %}
+    <section class="login-card">
+        <div class="login-card-inner">
+            <div style="text-align:center;margin-bottom:2rem;">
+                <h1 class="font-serif" style="font-size:1.7rem;font-weight:600;color:var(--ink);">Welcome back</h1>
+                <p style="color:var(--muted);margin-top:.35rem;">Sign in to your POS workspace</p>
             </div>
 
-            <div>
-                <label for="{{ form.password.id_for_label }}" style="display: block; font-size: 0.95rem; font-weight: 500; color: #343a40; margin-bottom: 0.5rem;">
-                    Password
-                </label>
-                <input 
-                    type="password"
-                    name="password"
-                    id="{{ form.password.id_for_label }}"
-                    required
-                    style="width: 100%; padding: 0.75rem; border: 1px solid {% if form.password.errors %}#dc3545{% else %}#e3e6f0{% endif %}; border-radius: 4px; font-size: 0.95rem; font-family: inherit; transition: all 0.3s ease; background-color: white;"
-                    placeholder="Enter your password"
-                    onblur="this.style.borderColor = '#e3e6f0'; this.style.boxShadow = 'none';"
-                    onfocus="this.style.borderColor = '#008ec4'; this.style.boxShadow = '0 0 0 3px rgba(0, 142, 196, 0.1)';"
-                />
-                {% if form.password.errors %}
-                    <span style="color: #dc3545; font-size: 0.85rem; display: block; margin-top: 0.25rem;">{{ form.password.errors.0 }}</span>
-                {% endif %}
-            </div>
+            {% if form.non_field_errors %}
+                <div style="background:oklch(95% 0.03 25);border:1px solid oklch(82% 0.08 25);color:oklch(45% 0.15 25);padding:.9rem 1rem;border-radius:12px;margin-bottom:1.25rem;">
+                    {% for error in form.non_field_errors %}<p style="margin:0;">{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
 
-            <button
-                type="submit"
-                style="width: 100%; padding: 0.75rem 1.5rem; background-color: #008ec4; color: white; border: none; border-radius: 4px; font-weight: 500; font-size: 0.95rem; cursor: pointer; transition: all 0.3s ease; font-family: inherit;"
-                onmouseover="this.style.backgroundColor = '#0075a3'; this.style.boxShadow = '0 4px 12px rgba(0, 142, 196, 0.3)';"
-                onmouseout="this.style.backgroundColor = '#008ec4'; this.style.boxShadow = 'none';"
-            >
-                Login
-            </button>
-        </form>
+            <form method="post" style="display:flex;flex-direction:column;gap:1.25rem;">
+                {% csrf_token %}
+                <div>
+                    <label for="{{ form.username.id_for_label }}" style="display:block;font-size:.9rem;font-weight:600;color:var(--ink);margin-bottom:.5rem;">Username</label>
+                    <input type="text" name="username" id="{{ form.username.id_for_label }}" required
+                        class="field-input" placeholder="Enter your username"
+                        value="{{ form.username.value|default:'' }}" autofocus>
+                    {% if form.username.errors %}<span style="color:oklch(45% 0.15 25);font-size:.85rem;display:block;margin-top:.35rem;">{{ form.username.errors.0 }}</span>{% endif %}
+                </div>
+                <div>
+                    <label for="{{ form.password.id_for_label }}" style="display:block;font-size:.9rem;font-weight:600;color:var(--ink);margin-bottom:.5rem;">Password</label>
+                    <input type="password" name="password" id="{{ form.password.id_for_label }}" required
+                        class="field-input" placeholder="Enter your password">
+                    {% if form.password.errors %}<span style="color:oklch(45% 0.15 25);font-size:.85rem;display:block;margin-top:.35rem;">{{ form.password.errors.0 }}</span>{% endif %}
+                </div>
+                <button type="submit" class="login-btn">Sign in</button>
+            </form>
 
-        <p style="text-align: center; color: #6c757d; font-size: 0.85rem; margin-top: 2rem;">
-            Odoo Cafe POS System | Django Security-First
-        </p>
-    </div>
+            <p style="text-align:center;color:var(--muted);font-size:.82rem;margin-top:2rem;">
+                Amber &amp; Oak · Cafe POS
+            </p>
+        </div>
+    </section>
 </div>
 {% endblock %}

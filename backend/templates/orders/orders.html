@@ -3,155 +3,71 @@
 {% block title %}Orders - CAFE POS{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gray-50">
-    <header class="bg-white shadow">
-        <div class="max-w-7xl mx-auto py-6 px-4">
-            <h1 class="text-3xl font-bold text-gray-900">Orders & Payments</h1>
-        </div>
-    </header>
+<div style="max-width:1100px;">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h1 style="font-size:clamp(22px,4vw,28px);font-weight:600;margin:0;">Orders &amp; Bills</h1>
+        <a href="{% url 'create_order' %}" class="btn-primary" style="padding:10px 18px;font-size:14px;">+ New Order</a>
+    </div>
+    <p style="font-size:14px;color:var(--muted);margin:0 0 20px;">Bill history — every order, its GST-inclusive total, payment status and invoice.</p>
 
-    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-        <!-- Action Buttons -->
-        <div class="mb-6 flex gap-4">
-            <a href="{% url 'create_order' %}" class="bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700 font-medium">
-                + New Order
-            </a>
-            <a href="{% url 'orders' %}" class="bg-gray-400 text-white py-2 px-4 rounded hover:bg-gray-500 font-medium">
-                Refresh
-            </a>
-        </div>
-
-        {% if messages %}
-            {% for message in messages %}
-                <div class="mb-4 p-4 rounded {% if message.tags %}bg-{{ message.tags }}-100 text-{{ message.tags }}-800 border border-{{ message.tags }}-300{% else %}bg-blue-100 text-blue-800{% endif %}">
-                    {{ message }}
+    <div style="display:flex;flex-direction:column;gap:10px;">
+        {% for order in orders %}
+            <div class="card" style="padding:16px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;" data-reveal>
+                <div style="display:flex;align-items:center;gap:12px;flex:1 1 200px;min-width:160px;">
+                    <div style="width:40px;height:40px;border-radius:10px;flex-shrink:0;overflow:hidden;background:repeating-linear-gradient(135deg,oklch(93% 0.035 35) 0px,oklch(93% 0.035 35) 6px,oklch(96% 0.02 35) 6px,oklch(96% 0.02 35) 12px);">
+                        {% with fi=order.items.first %}{% if fi.product.image %}<img src="{{ fi.product.image.url }}" alt="" style="width:100%;height:100%;object-fit:cover;">{% endif %}{% endwith %}
+                    </div>
+                    <div>
+                        <div style="font-weight:600;font-size:15px;">Order #{{ order.id|truncatechars:10 }}</div>
+                        <div style="font-size:13px;color:var(--muted);">{{ order.customer.name|default:"Guest" }}</div>
+                    </div>
                 </div>
-            {% endfor %}
-        {% endif %}
-
-        <!-- Orders List -->
-        <div class="bg-white shadow rounded-lg overflow-hidden">
-            {% if orders %}
-                <div class="overflow-x-auto">
-                    <table class="min-w-full">
-                        <thead class="bg-gray-100">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Order ID</th>
-                                <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Customer</th>
-                                <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Items</th>
-                                <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Total</th>
-                                <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Payment Status</th>
-                                <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Order Status</th>
-                                <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Date</th>
-                                <th class="px-6 py-3 text-left text-sm font-medium text-gray-900">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for order in orders %}
-                                <tr class="border-t hover:bg-gray-50">
-                                    <td class="px-6 py-3 text-sm font-medium">{{ order.id|truncatechars:10 }}</td>
-                                    <td class="px-6 py-3 text-sm">
-                                        <div class="flex items-center gap-2">
-                                            <div class="w-8 h-8 rounded-full bg-gray-200 flex-shrink-0 overflow-hidden">
-                                                {% if order.customer and order.customer.profile_image %}
-                                                    <img src="{{ order.customer.profile_image.url }}" alt="{{ order.customer.name }}" class="w-full h-full object-cover">
-                                                {% else %}
-                                                    <svg class="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 24 24">
-                                                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path>
-                                                    </svg>
-                                                {% endif %}
-                                            </div>
-                                            <span>{{ order.customer.name|default:"N/A" }}</span>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-3 text-sm">
-                                        <div class="flex gap-1">
-                                            {% for item in order.items.all|slice:":3" %}
-                                                <div class="w-8 h-8 rounded bg-gray-200 overflow-hidden" title="{{ item.product.name }}">
-                                                    {% if item.product.image %}
-                                                        <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="w-full h-full object-cover">
-                                                    {% else %}
-                                                        <div class="w-full h-full flex items-center justify-center bg-gray-300 text-xs text-gray-600">
-                                                            📦
-                                                        </div>
-                                                    {% endif %}
-                                                </div>
-                                            {% endfor %}
-                                            {% if order.items.count > 3 %}
-                                                <div class="w-8 h-8 rounded bg-gray-100 flex items-center justify-center text-xs font-medium text-gray-600">
-                                                    +{{ order.items.count|add:"-3" }}
-                                                </div>
-                                            {% endif %}
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-3 text-sm font-semibold">₹{{ order.total_amount|floatformat:2 }}</td>
-                                    <td class="px-6 py-3 text-sm">
-                                        <span class="px-2 py-1 rounded text-xs font-medium
-                                            {% if order.payment_status == 'completed' %}bg-green-100 text-green-800
-                                            {% elif order.payment_status == 'pending' %}bg-yellow-100 text-yellow-800
-                                            {% elif order.payment_status == 'failed' %}bg-red-100 text-red-800
-                                            {% elif order.payment_status == 'refunded' %}bg-purple-100 text-purple-800
-                                            {% else %}bg-gray-100 text-gray-800
-                                            {% endif %}
-                                        ">
-                                            {{ order.get_payment_status_display }}
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-3 text-sm">
-                                        <span class="px-2 py-1 rounded text-xs font-medium
-                                            {% if order.status == 'completed' %}bg-green-100 text-green-800
-                                            {% elif order.status == 'pending' %}bg-yellow-100 text-yellow-800
-                                            {% elif order.status == 'cancelled' %}bg-red-100 text-red-800
-                                            {% else %}bg-gray-100 text-gray-800
-                                            {% endif %}
-                                        ">
-                                            {{ order.get_status_display }}
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-3 text-sm">{{ order.created_at|date:"M d, Y H:i" }}</td>
-                                    <td class="px-6 py-3 text-sm space-x-2">
-                                        <a href="{% url 'order_detail' order.id %}" class="text-blue-600 hover:text-blue-800 font-medium">
-                                            View
-                                        </a>
-                                        {% if order.payment_status != 'completed' and order.payment_status != 'refunded' %}
-                                            <a href="{% url 'process_payment' order.id %}" class="text-green-600 hover:text-green-800 font-medium">
-                                                Pay
-                                            </a>
-                                        {% endif %}
-                                        {% if order.payment_status == 'completed' %}
-                                            <a href="{% url 'refund_order' order.id %}" class="text-red-600 hover:text-red-800 font-medium" onclick="return confirm('Are you sure?')">
-                                                Refund
-                                            </a>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                <div style="display:flex;flex-wrap:wrap;gap:18px;flex:2 1 260px;">
+                    <div>
+                        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Items</div>
+                        <div style="font-size:14px;font-weight:500;margin-top:2px;">{{ order.items.count }}</div>
+                    </div>
+                    <div>
+                        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Placed</div>
+                        <div style="font-size:14px;font-weight:500;margin-top:2px;">{{ order.created_at|date:"M d, H:i" }}</div>
+                    </div>
+                    <div>
+                        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);">Payment</div>
+                        <span class="pill {% if order.payment_status == 'completed' %}pill-green{% elif order.payment_status == 'pending' or order.payment_status == 'initiated' %}pill-amber{% elif order.payment_status == 'failed' %}pill-red{% else %}pill-grey{% endif %}" style="margin-top:2px;display:inline-block;">{{ order.get_payment_status_display }}</span>
+                    </div>
                 </div>
-
-                <!-- Pagination -->
-                {% if is_paginated %}
-                    <div class="bg-gray-50 px-6 py-3 flex justify-center gap-2">
-                        {% if page_obj.has_previous %}
-                            <a href="?page=1" class="px-3 py-1 bg-gray-300 rounded">First</a>
-                            <a href="?page={{ page_obj.previous_page_number }}" class="px-3 py-1 bg-gray-300 rounded">Previous</a>
+                <div style="display:flex;align-items:center;gap:16px;margin-left:auto;">
+                    <span class="pill {% if order.status == 'completed' %}pill-green{% elif order.status == 'pending' %}pill-amber{% elif order.status == 'cancelled' %}pill-red{% else %}pill-grey{% endif %}">{{ order.get_status_display }}</span>
+                    <span style="font-weight:700;font-size:15px;">₹{{ order.total_amount|floatformat:2 }}</span>
+                    <div style="display:flex;gap:12px;">
+                        <a href="{% url 'order_detail' order.id %}" style="font-size:13px;font-weight:600;">View</a>
+                        <a href="{% url 'order_invoice' order.id %}" style="font-size:13px;font-weight:600;">Invoice</a>
+                        {% if order.payment_status != 'completed' and order.payment_status != 'refunded' %}
+                            <a href="{% url 'process_payment' order.id %}" style="font-size:13px;font-weight:600;color:var(--green);">Pay</a>
                         {% endif %}
-                        
-                        <span class="px-3 py-1">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-                        
-                        {% if page_obj.has_next %}
-                            <a href="?page={{ page_obj.next_page_number }}" class="px-3 py-1 bg-gray-300 rounded">Next</a>
-                            <a href="?page={{ page_obj.paginator.num_pages }}" class="px-3 py-1 bg-gray-300 rounded">Last</a>
+                        {% if order.payment_status == 'completed' %}
+                            <a href="{% url 'refund_order' order.id %}" style="font-size:13px;font-weight:600;color:var(--danger);" onclick="return confirm('Are you sure?')">Refund</a>
                         {% endif %}
                     </div>
-                {% endif %}
-            {% else %}
-                <div class="p-6 text-center text-gray-500">
-                    No orders found. <a href="{% url 'create_order' %}" class="text-blue-600 hover:text-blue-800 font-medium">Create one now</a>
                 </div>
+            </div>
+        {% empty %}
+            <div class="card" style="padding:40px;text-align:center;color:var(--muted);">
+                No orders found. <a href="{% url 'create_order' %}" style="font-weight:600;">Create one now</a>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if is_paginated %}
+        <div style="display:flex;justify-content:center;gap:8px;margin-top:20px;align-items:center;">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}" class="card" style="padding:6px 14px;font-weight:600;">Previous</a>
+            {% endif %}
+            <span style="font-size:13px;color:var(--muted);">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}" class="card" style="padding:6px 14px;font-weight:600;">Next</a>
             {% endif %}
         </div>
-    </main>
+    {% endif %}
 </div>
 {% endblock %}

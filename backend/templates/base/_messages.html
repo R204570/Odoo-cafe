@@ -1,0 +1,12 @@
+{% if messages %}
+    <div style="max-width:1200px;margin:0 auto 10px;">
+        {% for message in messages %}
+            <div class="message-box mb-4 p-4 text-white {% if message.tags == 'success' %}bg-green-500 border-green-600{% elif message.tags == 'error' %}bg-red-500 border-red-600{% else %}bg-blue-500 border-blue-600{% endif %}">
+                <div class="flex items-center space-x-3">
+                    {% if message.tags == 'success' %}<i class="fas fa-check-circle"></i>{% elif message.tags == 'error' %}<i class="fas fa-exclamation-circle"></i>{% else %}<i class="fas fa-info-circle"></i>{% endif %}
+                    <span>{{ message }}</span>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
