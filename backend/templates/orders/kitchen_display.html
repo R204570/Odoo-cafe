@@ -63,7 +63,7 @@
     var ACTION = { pending: 'cancel', in_progress: 'start', ready: 'ready' };
     var dragging = false;
 
-    function esc(s) { return (s == null ? '' : String(s)).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]); }); }
+    var esc = window.esc;  // global HTML-escape helper (base.html)
 
     function ticketHTML(o, status) {
         var items = (o.items || []).map(function (it) { return '<div class="kds-item">' + it.quantity + '× ' + esc(it.product_name) + '</div>'; }).join('');

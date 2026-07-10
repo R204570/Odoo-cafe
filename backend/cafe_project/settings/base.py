@@ -10,11 +10,21 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 # Add apps directory to path
 sys.path.insert(0, os.path.join(BASE_DIR, 'apps'))
 
-# SECURITY: Secret Key (must be changed in production)
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-change-me-in-production')
+# DEBUG Mode — defaults to False (fail-closed): a deploy that forgets to set
+# DEBUG must NOT accidentally run in debug mode. Local dev turns it on via .env
+# (and settings/development.py forces it on).
+DEBUG = config('DEBUG', default=False, cast=bool)
 
-# DEBUG Mode
-DEBUG = config('DEBUG', default=True, cast=bool)
+# SECURITY: Secret Key. An insecure placeholder is only tolerated while DEBUG is
+# on; a production run (DEBUG=False) must supply a real SECRET_KEY or start-up
+# fails loudly rather than shipping a guessable signing key.
+_INSECURE_SECRET_DEFAULT = 'django-insecure-change-me-in-production'
+SECRET_KEY = config('SECRET_KEY', default=_INSECURE_SECRET_DEFAULT)
+if not DEBUG and SECRET_KEY in (_INSECURE_SECRET_DEFAULT, '', None):
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured(
+        'SECRET_KEY must be set to a strong unique value when DEBUG=False.'
+    )
 
 # ALLOWED HOSTS
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
@@ -39,6 +49,9 @@ INSTALLED_APPS = [
     # Third-party Apps
     'rest_framework',
     'rest_framework_simplejwt',
+    # Required for BLACKLIST_AFTER_ROTATION to actually revoke rotated/old
+    # refresh tokens (without it, rotation-blacklisting silently does nothing).
+    'rest_framework_simplejwt.token_blacklist',
     'corsheaders',
     'django_filters',
     'django_extensions',

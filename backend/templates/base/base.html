@@ -27,6 +27,16 @@
             }
         }
     </script>
+    <script>
+        // Global HTML-escape helper — the single source of truth used by any
+        // page script that builds markup via innerHTML (DOM-XSS guard). Defined
+        // in <head> so it exists before any body script runs.
+        window.esc = function (s) {
+            return (s == null ? '' : String(s)).replace(/[&<>"']/g, function (c) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]);
+            });
+        };
+    </script>
     <style>
         :root {
             --primary: oklch(60% 0.16 35);

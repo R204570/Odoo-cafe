@@ -11,7 +11,12 @@ class UserSerializer(serializers.ModelSerializer):
             'id', 'username', 'email', 'first_name', 'last_name',
             'is_active', 'is_staff', 'last_login', 'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'last_login', 'created_at', 'updated_at']
+        # SECURITY: privilege/status fields must never be settable through the
+        # API (would allow a normal user to grant themselves is_staff). Only the
+        # Django admin / management commands change these.
+        read_only_fields = [
+            'id', 'is_active', 'is_staff', 'last_login', 'created_at', 'updated_at'
+        ]
 
 
 class UserCreateSerializer(serializers.ModelSerializer):

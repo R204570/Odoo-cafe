@@ -58,15 +58,22 @@ class OrderViewSet(viewsets.ModelViewSet):
     
     @action(detail=True, methods=['POST'])
     def apply_discount(self, request, pk=None):
-        """Apply discount to order"""
+        """Apply a discount to an order (server-clamped)."""
         order = self.get_object()
-        discount_amount = request.data.get('discount_amount', 0)
-        order.discount = discount_amount
-        order.total = order.calculate_total()
+        try:
+            discount_amount = float(request.data.get('discount_amount', 0) or 0)
+        except (TypeError, ValueError):
+            discount_amount = 0.0
+        # Recompute subtotal + GST from line items, then clamp the discount so it
+        # can never be negative or exceed the bill (prevents free/negative orders).
+        order.calculate_totals()
+        gross = float(order.subtotal) + float(order.tax)
+        order.discount = max(0.0, min(discount_amount, gross))
+        order.calculate_totals()
         order.save()
         return Response({
             'discount': order.discount,
-            'total': order.total
+            'total': order.total_amount,
         })
 
 

@@ -138,6 +138,7 @@ function addToCart(productId, productName, productPrice) {
 
 function updateCart() {
     const cartItems = document.getElementById('cart-items');
+    // DOM-XSS guard: escape any user/DB text before it enters innerHTML.
     const subtotal = orders.reduce((sum, item) => sum + (item.price * item.quantity), 0);
     const discount = parseFloat(document.getElementById('discount-input').value) || 0;
     const total = Math.max(0, subtotal - discount);
@@ -148,7 +149,7 @@ function updateCart() {
         cartItems.innerHTML = orders.map(item => `
             <div class="bg-gray-50 p-2 rounded flex justify-between items-center text-sm">
                 <div>
-                    <p class="font-bold">${item.name}</p>
+                    <p class="font-bold">${esc(item.name)}</p>
                     <p class="text-gray-600">${item.quantity} × ₹${item.price}</p>
                 </div>
                 <div class="text-right">
@@ -197,6 +198,7 @@ function filterByCategory(categoryId) {
     });
 }
 
+// Uses the global esc() (base.html) wherever text enters innerHTML.
 function submitOrder() {
     if (orders.length === 0) {
         alert('Please add items to your order');
@@ -220,7 +222,7 @@ function submitOrder() {
         {% csrf_token %}
         <input type="hidden" name="table_id" value="${tableId}">
         <input type="hidden" name="floor_id" value="${floorId}">
-        <input type="hidden" name="customer_name" value="${customerName}">
+        <input type="hidden" name="customer_name" value="${esc(customerName)}">
         <input type="hidden" name="guest_count" value="${guestCount}">
         <input type="hidden" name="items" value='${JSON.stringify(items)}'>
         <input type="hidden" name="discount" value="${discount}">

@@ -111,13 +111,16 @@ function addProduct(card) {
 }
 function removeProduct(id) { const i = orders.findIndex(o => o.id === id); if (i > -1) orders.splice(i, 1); renderOrderItems(); calculateTotal(); }
 function updateQuantity(id, q) { const it = orders.find(o => o.id === id); if (it && q > 0) it.quantity = parseInt(q); renderOrderItems(); calculateTotal(); }
+// Uses the global esc() (defined in base.html <head>) to escape product-name
+// text before it goes into innerHTML — a name like "<img onerror=…>" must
+// render as text, never execute (DOM-XSS guard).
 function renderOrderItems() {
     const c = document.getElementById('order-items');
     if (!orders.length) { c.innerHTML = '<p style="font-size:13px;color:var(--muted);text-align:center;padding:16px 0;">Tap a product to add it here.</p>'; return; }
     c.innerHTML = orders.map(item => `
         <div style="background:var(--chip);border-radius:10px;padding:10px 12px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-                <span style="font-weight:600;font-size:13px;">${item.name}</span>
+                <span style="font-weight:600;font-size:13px;">${esc(item.name)}</span>
                 <span style="font-weight:700;font-size:13px;color:var(--primary);">₹${(item.price*item.quantity).toFixed(2)}</span>
             </div>
             <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
